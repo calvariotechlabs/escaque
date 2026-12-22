@@ -607,8 +607,9 @@ function decide(input: DecisionInput): Decision {
   else if (lostAlready || (hadMate && keepsMate)) verdict = playedScore >= beforeScore ? "mejor" : "buena";
   else if (!hadMate && loss <= EQUIVALENT_CP) verdict = "mejor";
   else verdict = THRESHOLDS.find(([limit]) => input.drop >= limit)?.[1] ?? "buena";
-  // Un aviso confirmado por el motor, o dejar escapar un mate, nunca es «buena» ni «mejor».
-  if (findings.length > 0 || (hadMate && !keepsMate)) verdict = worst(verdict, "imprecision");
+  // Un aviso confirmado por el motor, dejar escapar un mate o permitir uno nunca es «buena» ni
+  // «mejor»: si ya se perdía por mucho, la curva es casi plana y la caída sola no lo dice (issue #105).
+  if (findings.length > 0 || allowsMate || (hadMate && !keepsMate)) verdict = worst(verdict, "imprecision");
   const alternative = verdict === "mejor" ? null : best;
 
   // 2. Motivos comprobados en las líneas del motor (completadas si hay que explicar otra jugada;

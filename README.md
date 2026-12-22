@@ -34,16 +34,16 @@ Las cifras de la primera tabla **las genera `npm run metrics`** a partir del pro
 
 <!-- metricas:inicio (generado por `npm run metrics`; no editar a mano) -->
 
-Generado el 2026-11-25 sobre el commit `49ec83788444` con `npm run metrics` (datos en [`docs/metricas.json`](docs/metricas.json)).
+Generado el 2026-12-22 sobre el commit `95575381507b` con `npm run metrics` (datos en [`docs/metricas.json`](docs/metricas.json)).
 
 | Qué | Cifra | Cómo se comprueba |
 | --- | --- | --- |
 | Dependencias en ejecución | **0** (la única devDependency es typescript, solo para compilar) | CI (trabajo `dependencias`) y `tools/metricas.test.mjs` |
-| Pruebas funcionales | **1.209** pruebas en 221 suites (`node --test`, sin las de reloj ni el perft completo) | `npm test`; `npm run metrics:check` en la CI |
+| Pruebas funcionales | **1.211** pruebas en 221 suites (`node --test`, sin las de reloj ni el perft completo) | `npm test`; `npm run metrics:check` en la CI |
 | Lecciones guiadas | **15**: 9 de primeros pasos y 6 de tácticas | Datos en `src/lessons`; `npm run metrics:check` |
 | Posiciones de referencia de perft | **21**, todas exactas (la inicial, Kiwipete, las posiciones 3 a 6 de la Chess Programming Wiki y las «trampa» de Sedlak) | `npm run test:perft` en la CI |
-| Comprobaciones de perft | **109** cifras de nodos exactas (una por posición y profundidad) en el perft completo, que no entra en las 1.209 pruebas funcionales | `npm run test:perft` en la CI |
-| Sitio publicado | 92 ficheros, 832 KB en disco; JS + CSS + HTML suman 193 KB comprimidos con gzip (cada fichero por separado) | `npm run metrics:check` (margen del 5 %) |
+| Comprobaciones de perft | **109** cifras de nodos exactas (una por posición y profundidad) en el perft completo, que no entra en las 1.211 pruebas funcionales | `npm run test:perft` en la CI |
+| Sitio publicado | 92 ficheros, 833 KB en disco; JS + CSS + HTML suman 193 KB comprimidos con gzip (cada fichero por separado) | `npm run metrics:check` (margen del 5 %) |
 | Banco de 82 posiciones (`despues-75`) | Alfil Beta Difícil: mejor jugada de la referencia en 50 de 82 y equivalente (a menos de 30 cp) en 70; 2 errores de más de 2 peones en tácticas; mantiene 18 de 18 mates. Coach: veredicto igual al de la referencia en 97 de 152 informes (64 %), detecta 20 de 23 errores graves, 3 falsos positivos en 123 jugadas equivalentes y 0 informes con contradicciones | `bench/resultados/despues-75.json` (2026-11-25, commit `b548b087e194`); metodología en `bench/README.md` |
 | Tiempo del banco, por análisis o jugada (depende del equipo) | Difícil (una jugada): 748 ms de media y 905 ms la más lenta. Coach (un análisis completo de una jugada): 108 ms de media, 505 ms el percentil 95 y 910 ms el más lento | Registrado en el mismo fichero; no lo vuelve a medir la CI |
 | Pruebas de extremo a extremo | **102** en 16 ficheros, con Chrome real (teclado, ARIA, SAN, arrastre, PGN, instalación) | CI (trabajo `accesibilidad`) en cada PR; el recuento se registra con `npm run metrics -- --e2e` (2026-11-25) |
@@ -61,8 +61,8 @@ Medidas a mano en un contenedor cloud de 4 núcleos con Node 22 durante el hito 
 | Tabla de transposición | Con el motor anterior a B11, a la misma profundidad, Alfil Beta visitaba un **97 % menos de nodos** con la tabla que sin ella en las cinco posiciones de `npm run bench` (1,45 millones frente a 57,5 millones) y tardaba 7,9 s en vez de 126 s; con el de B11, −80 % y 0,7 s. Va del −31 % en Kiwipete al −99,9 % en el final de peones Fine 70 (detalle más abajo) |
 | Partidas entre niveles | Con el motor de B11: Difícil gana 10 de 10 al azar y a Fácil, y +9 =1 −0 a Medio. Contra la versión anterior a B11: +96 =1 −3 en 100 partidas (detalle en [Fuerza del motor](#fuerza-del-motor)) |
 | Lighthouse 12.8.2 (sitio servido en local, Chrome 153) | Escritorio: rendimiento **99**, accesibilidad **100**, buenas prácticas **100**, SEO 91 (FCP 0,5 s, LCP 0,8 s, TBT 0 ms, CLS 0). Móvil con la ralentización simulada de Lighthouse: rendimiento **86**, accesibilidad **100**, buenas prácticas **100**, SEO 91 (FCP 2,0 s, LCP 3,9 s, TBT 0 ms, CLS 0). El SEO pierde 9 puntos por no tener `robots.txt`; es a propósito, no busca público. Se mide a mano con `npx lighthouse@12.8.2`, no es una dependencia ni corre en la CI |
-| Cabeceras de seguridad | CSP sin `unsafe-inline`, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy` y `COOP`, comprobadas por tests sobre `vercel.json`. **No están medidas en las páginas HTML de producción** (ver [limitaciones](#capacidades-verificadas-y-limitaciones-conocidas)) |
-| Accesibilidad | Las pruebas de extremo a extremo juegan una partida entera solo con teclado, comprueban la rejilla ARIA de 64 casillas etiquetadas, que todo control tiene nombre, que cada jugada se anuncia en SAN española («Negras: Dh4#. Dama de d8 a h4. Jaque mate.») y que el repaso se maneja con ← → Inicio y Fin. **No se ha probado con un lector de pantalla real** |
+| Cabeceras de seguridad | CSP sin `unsafe-inline`, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy` y `COOP`, comprobadas por tests sobre `vercel.json` y revisadas a mano en producción el 25 de noviembre de 2026 (ver [limitaciones](#capacidades-verificadas-y-limitaciones-conocidas)) |
+| Accesibilidad | Las pruebas de extremo a extremo juegan una partida entera solo con teclado, comprueban la rejilla ARIA de 64 casillas etiquetadas, que todo control tiene nombre, que cada jugada se anuncia en SAN española («Negras: Dh4#. Dama de d8 a h4. Jaque mate.») y que el repaso se maneja con ← → Inicio y Fin. El 25 de noviembre de 2026 se probó también con un lector de pantalla real en un móvil |
 
 ## Fuerza del motor
 
@@ -146,7 +146,7 @@ Lo que sigue distingue lo que se **ha ejecutado** (con su evidencia) de lo que *
 
 **Motor (Alfil Beta)**
 
-- Sigue cometiendo errores tácticos de más de 2 peones en tres posiciones del banco (se cuentan en [Cifras](#cifras)): 10…Da5 en la H-14, 12.dxe5 en la H-02b y, según cuánto llegue a mirar en 0,9 s, 12…Dh4 en la H-10. Son ataques a un rey expuesto que se ven varias jugadas después y que su evaluación no ve. Sergio aprobó esta excepción al segundo punto de parada del motor el 24 de noviembre de 2026 (issue #63): no se sigue afinando sin pedirlo.
+- Sigue cometiendo errores tácticos de más de 2 peones en dos posiciones del banco (las que cuenta [Cifras](#cifras)): 10…Da5 en la H-14 y 12.dxe5 en la H-02b. En una tercera, la H-10, a veces juega 12…Dh4, según cuánto llegue a mirar en 0,9 s. Son ataques a un rey expuesto que se ven varias jugadas después y que su evaluación no ve. Sergio aprobó esta excepción al segundo punto de parada del motor el 24 de noviembre de 2026 (issue #63): no se sigue afinando sin pedirlo.
 - No tiene un Elo medido (ver [Fuerza del motor](#fuerza-del-motor)).
 - El rendimiento solo se ha medido en Node y en Chrome de escritorio, no en móviles de gama baja.
 
@@ -334,4 +334,4 @@ MIT. © 2026 Calvario TechLabs.
 
 ## Marca y firma
 
-Escaque es la marca del producto; **Calvario TechLabs** es su creadora. La firma «by Calvario TechLabs» aparece junto al nombre en la cabecera (solo desde 720×500 px), en el pie de todas las pantallas (con enlace a <https://calvariotechlabs.com/>) y en la pantalla «Acerca de Escaque» (`#/acerca`). Los metadatos (`author`, JSON-LD `WebApplication` con la creadora) están en `index.html`. Diseño en `docs/design/firma/` y en el lienzo (`docs/design/lienzo/`). La imagen Open Graph (`og-image.png`) va sin firma.
+Escaque es la marca del producto; **Calvario TechLabs** es su creadora. La firma «by Calvario TechLabs» aparece junto al nombre en la cabecera (solo desde 720×500 px), en el pie de todas las pantallas (con enlace a <https://calvariotechlabs.com/>) y en la pantalla «Acerca de Escaque» (`#/acerca`). Los metadatos (`author`, JSON-LD `WebApplication` con la creadora) están en `index.html`. Diseño en `docs/design/firma/` y en el lienzo (`docs/design/lienzo/`). La imagen Open Graph (`og-image.png`) también lleva la firma.
