@@ -1,7 +1,7 @@
-Las doce piezas de Escaque (rey, dama, torre, alfil, caballo y peón, en blancas y negras), dibujadas a mano en SVG.
+Las doce piezas, dibujadas a mano: siluetas planas y anchas sobre una peana común, en un viewBox de 80×80.
 
-**Quién lo aporta.** El contenedor es una casilla con tamaño propio; la pieza llena el 100 % de ancho y alto. Los degradados `escaque-grad-w` y `escaque-grad-b` deben existir una vez por documento (`EscaquePieces.defs()`).
+**Quién lo aporta.** Una casilla con tamaño propio; la pieza la llena. Los degradados deben existir una vez por documento (`EscaquePieces.mount()`). En los estilos planos las paradas son del mismo color; en los estilos con brillo, no.
 
-**Cómo usarlas.** Marca la pieza como decorativa (`aria-hidden="true"`): el nombre accesible lo da la casilla. No cambies colores a mano: están en los tokens `piece-*`. Mínimo recomendado, 32 px de lado.
+**Reglas.** La pieza es decorativa (`aria-hidden`): el nombre lo da la casilla. El contorno va por fuera (`paint-order: stroke`). Los colores salen de los tokens `piece-*`. La misma silueta en `currentColor` (`.icono-pieza`) sirve de icono en niveles y lecciones.
 
-**No hagas.** No uses símbolos Unicode ni otro juego de piezas, no recolorees las negras con tonos del tablero y no añadas sombras exteriores.
+**No hagas.** Ni símbolos Unicode ni otro juego de piezas.

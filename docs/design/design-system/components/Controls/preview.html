@@ -1,6 +1,10 @@
-<!-- @dsCard group="Paneles" height=140 subtitle="Girar tablero, nueva partida y deshacer" -->
+<!-- @dsCard group="Paneles" height=90 width=470 subtitle="Deshacer, girar, nueva y más" -->
 <meta charset="utf-8">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;600&family=Space+Grotesk:wght@600&display=swap">
-<script src="../pieces.js"></script>
-<style>.fila{display:flex;flex-wrap:wrap;gap:16px;padding:16px;align-items:flex-start}.caja{width:72px;display:flex;flex-direction:column;align-items:center;gap:4px;font:400 12px/16px var(--font-sans);color:var(--ink-muted);text-align:center}.sq{width:72px;height:72px}.sq.c{background:var(--square-light)}.sq.o{background:var(--square-dark)}</style>
-<div class="fila"><button class="boton boton--principal" type="button">Nueva partida</button><button class="boton" type="button">Girar tablero</button><button class="boton" type="button">Deshacer jugada</button><button class="boton" type="button" disabled>Rehacer jugada</button></div>
+<style>.ejemplo+.ejemplo{margin-top:24px}.ds-piezas{display:grid;grid-template-columns:repeat(6,1fr)}.ds-piezas .casilla{aspect-ratio:1}</style>
+<svg id="escaque-defs" width="0" height="0" focusable="false" aria-hidden="true" class="oculto"><defs><linearGradient id="escaque-grad-blancas" x1="0" y1="0" x2="1" y2="1"><stop class="gw-0" offset="0"/><stop class="gw-1" offset="1"/></linearGradient><linearGradient id="escaque-grad-negras" x1="0" y1="0" x2="1" y2="1"><stop class="gb-0" offset="0"/><stop class="gb-1" offset=".5"/><stop class="gb-2" offset="1"/></linearGradient></defs></svg>
+<main id="pantalla-partida" class="partida con-tablero" data-panel="coach"><div class="partida__controles" role="group" aria-label="Partida">
+    <button id="deshacer" class="bloque bloque--fuerte" type="button"><svg class="icono" viewBox="0 0 26 26" aria-hidden="true" focusable="false"><path d="M9 6 4 11l5 5M4 11h10a6 6 0 0 1 0 12h-3"></path></svg><span>Deshacer<span class="solo-lector"> jugada</span></span></button>
+    <button id="girar" class="bloque bloque--panel" type="button"><svg class="icono" viewBox="0 0 26 26" aria-hidden="true" focusable="false"><path d="M8 4v18M4 8l4-4 4 4M18 22V4M14 18l4 4 4-4"></path></svg><span>Girar<span class="solo-lector"> tablero</span></span></button>
+    <button id="nueva" class="bloque bloque--panel" type="button"><svg class="icono" viewBox="0 0 26 26" aria-hidden="true" focusable="false"><path d="M13 4v18M4 13h18"></path></svg><span>Nueva<span class="solo-lector"> partida</span></span></button>
+    <button id="mas" class="bloque bloque--fuerte" type="button" aria-expanded="false" aria-controls="mas-opciones"><span class="mas__abrir"><svg class="icono icono--puntos" viewBox="0 0 26 26" aria-hidden="true" focusable="false"><path d="M5 13h.1M13 13h.1M21 13h.1"></path></svg>Más</span><span class="mas__cerrar"><svg class="icono" viewBox="0 0 26 26" aria-hidden="true" focusable="false"><path d="M6 6l14 14M20 6 6 20"></path></svg>Cerrar</span></button>
+  </div></main>

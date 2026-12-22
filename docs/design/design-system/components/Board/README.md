@@ -1,7 +1,7 @@
-El tablero 8×8 con coordenadas fuera de las casillas, visto desde las blancas o desde las negras.
+El tablero 8×8, visto desde las blancas o desde las negras, con las coordenadas dentro de las casillas.
 
-**Quién lo aporta.** Una FEN (solo la colocación de piezas) y la orientación. El tablero ocupa el ancho disponible hasta 640 px y siempre es cuadrado.
+**Quién lo aporta.** Una FEN y la orientación. Cada casilla mide exactamente `--m`, la medida de toda la página: por eso los controles y el fondo se alinean con él.
 
-**Marcado.** Raíz `.tablero`; rejilla `role="grid"` con una `role="row"` por fila y una `role="gridcell"` por casilla (`data-square="e4"`, `aria-label="e4, peón blanco"`). Rangos y columnas llevan `aria-hidden="true"`. Al girar el tablero, las coordenadas se invierten con él.
+**Marcado.** Raíz `.tablero`; rejilla `role="grid"`, una `role="row"` por fila y una `role="gridcell"` por casilla (`data-square="e4"`, `aria-label="e4, peón blanco"`). Las coordenadas (`.coord`) llevan `aria-hidden="true"`: números en la columna de la izquierda y letras en la fila de abajo, y se invierten al girar.
 
-**No hagas.** No metas las coordenadas dentro de las casillas, no redondees el tablero y no pongas sombra a las casillas.
+**No hagas.** Sin esquinas redondeadas, sin sombra, sin marco.

@@ -34,16 +34,16 @@ Las cifras de la primera tabla **las genera `npm run metrics`** a partir del pro
 
 <!-- metricas:inicio (generado por `npm run metrics`; no editar a mano) -->
 
-Generado el 2026-12-22 sobre el commit `95575381507b` con `npm run metrics` (datos en [`docs/metricas.json`](docs/metricas.json)).
+Generado el 2026-12-22 sobre el commit `579bb4ab53f3` con `npm run metrics` (datos en [`docs/metricas.json`](docs/metricas.json)).
 
 | Qué | Cifra | Cómo se comprueba |
 | --- | --- | --- |
 | Dependencias en ejecución | **0** (la única devDependency es typescript, solo para compilar) | CI (trabajo `dependencias`) y `tools/metricas.test.mjs` |
-| Pruebas funcionales | **1.211** pruebas en 221 suites (`node --test`, sin las de reloj ni el perft completo) | `npm test`; `npm run metrics:check` en la CI |
+| Pruebas funcionales | **1.305** pruebas en 228 suites (`node --test`, sin las de reloj ni el perft completo) | `npm test`; `npm run metrics:check` en la CI |
 | Lecciones guiadas | **15**: 9 de primeros pasos y 6 de tácticas | Datos en `src/lessons`; `npm run metrics:check` |
 | Posiciones de referencia de perft | **21**, todas exactas (la inicial, Kiwipete, las posiciones 3 a 6 de la Chess Programming Wiki y las «trampa» de Sedlak) | `npm run test:perft` en la CI |
-| Comprobaciones de perft | **109** cifras de nodos exactas (una por posición y profundidad) en el perft completo, que no entra en las 1.211 pruebas funcionales | `npm run test:perft` en la CI |
-| Sitio publicado | 92 ficheros, 833 KB en disco; JS + CSS + HTML suman 193 KB comprimidos con gzip (cada fichero por separado) | `npm run metrics:check` (margen del 5 %) |
+| Comprobaciones de perft | **109** cifras de nodos exactas (una por posición y profundidad) en el perft completo, que no entra en las 1.305 pruebas funcionales | `npm run test:perft` en la CI |
+| Sitio publicado | 89 ficheros, 750 KB en disco; JS + CSS + HTML suman 179 KB comprimidos con gzip (cada fichero por separado) | `npm run metrics:check` (margen del 5 %) |
 | Banco de 82 posiciones (`despues-75`) | Alfil Beta Difícil: mejor jugada de la referencia en 50 de 82 y equivalente (a menos de 30 cp) en 70; 2 errores de más de 2 peones en tácticas; mantiene 18 de 18 mates. Coach: veredicto igual al de la referencia en 97 de 152 informes (64 %), detecta 20 de 23 errores graves, 3 falsos positivos en 123 jugadas equivalentes y 0 informes con contradicciones | `bench/resultados/despues-75.json` (2026-11-25, commit `b548b087e194`); metodología en `bench/README.md` |
 | Tiempo del banco, por análisis o jugada (depende del equipo) | Difícil (una jugada): 748 ms de media y 905 ms la más lenta. Coach (un análisis completo de una jugada): 108 ms de media, 505 ms el percentil 95 y 910 ms el más lento | Registrado en el mismo fichero; no lo vuelve a medir la CI |
 | Pruebas de extremo a extremo | **102** en 16 ficheros, con Chrome real (teclado, ARIA, SAN, arrastre, PGN, instalación) | CI (trabajo `accesibilidad`) en cada PR; el recuento se registra con `npm run metrics -- --e2e` (2026-11-25) |
@@ -99,9 +99,10 @@ El diseño y las decisiones técnicas (arquitectura, tablero 0x88, estrategia de
 - **Una sola clave Zobrist** (64 bits en dos mitades de 32, generador propio) para la triple repetición, las repeticiones dentro de la búsqueda y la tabla de transposición.
 - **Motor en un Worker, coach en otro.** Pensar no congela la interfaz y revisar tu jugada no retrasa la respuesta de la máquina.
 - **Sitio estático sin bundler.** `tsc` emite módulos ES que el navegador carga tal cual. Sin backend, cuentas, analítica ni cookies. Al no haber servidor no hay nonce por petición: la CSP prohíbe `unsafe-inline` y un test comprueba que el sitio no lleva código en línea.
-- **Tipografías alojadas, no de un CDN.** Space Grotesk e IBM Plex (licencia SIL OFL, en `public/fonts/` con su `OFL.txt`) se sirven desde el propio dominio: cuatro woff2 con solo el alfabeto latino, unos 75 KB, precargados y guardados por el service worker para jugar sin conexión. La CSP solo admite `font-src 'self'` y nada se pide a terceros.
+- **Tipografía alojada, no de un CDN.** Gabarito (licencia SIL OFL, en `public/fonts/` con su `OFL.txt`) se sirve desde el propio dominio: un solo woff2 variable con el alfabeto latino, unos 34 KB, precargado y guardado por el service worker para jugar sin conexión. La CSP solo admite `font-src 'self'` y nada se pide a terceros.
 - **Las lecciones son datos.** Cada una es una FEN, unos pasos y sus motivos de fallo (`src/lessons`); los tests comprueban con el motor que lo aceptado es exactamente lo correcto.
 - **Diseño primero.** Ningún cambio visual entra sin pasar por Claude Design y exportarse a `docs/design`.
+- **Toda la pantalla es un tablero.** Una sola medida, la casilla (`--m`), manda en cada pantalla: los controles ocupan casillas enteras y el fondo sigue la misma cuadrícula. Hay nueve estilos de color que se eligen al momento y se guardan en el dispositivo; de entrada, Azul, u Ónix si el equipo está en modo oscuro. Una prueba comprueba el contraste de los nueve y otra, que el Design System y la app tengan los mismos valores.
 
 ## CI y despliegue
 
@@ -231,13 +232,13 @@ npm run serve    # monta site/ y lo sirve en http://127.0.0.1:8080 (sin dependen
 
 ### Interfaz y diseño
 
-Las piezas (doce SVG dibujados a mano, estilo de volumen con degradado) y el tablero se pintan con DOM y CSS a mano desde la colocación de una FEN: `src/ui/pieces.ts` y `src/ui/board.ts`. Los colores y medidas salen de `src/ui/tokens.css`, con tema claro y oscuro. `index.html` abre los ajustes de la partida (dos jugadores o contra Alfil Beta) y la partida, sin bundler (`npm run serve`), con la CSP puesta en una etiqueta `meta`.
+Las piezas (doce SVG dibujados a mano, siluetas planas y anchas sobre una peana común) y el tablero se pintan con DOM y CSS a mano desde la colocación de una FEN: `src/ui/pieces.ts` y `src/ui/board.ts`. Los colores y medidas salen de `src/ui/tokens.css`, con los nueve estilos. `index.html` abre el inicio, con un tablero que ya se juega (mover una pieza empieza la partida), y la partida, sin bundler (`npm run serve`), con la CSP puesta en una etiqueta `meta`.
 
 La interacción está separada en dos capas. `src/ui/game.ts` (la partida por casillas, con deshacer, rehacer y lista de jugadas) y `src/ui/interaction.ts` (qué hace cada clic, arrastre o tecla, y qué casillas se marcan) no tocan el DOM y se prueban en Node. `src/ui/main.ts` solo traduce eventos a esas llamadas y pinta el resultado. Se juega con clic, arrastrando (también con el dedo) o con el teclado: flechas, Inicio/Fin, Re Pág/Av Pág, Intro o Espacio para elegir y Escape para cancelar. Cada jugada se anuncia a los lectores de pantalla en notación algebraica con letras españolas (C, A, T, D, R) y con palabras, y la coronación abre un diálogo modal.
 
 ### PWA y dispositivos
 
-Escaque se adapta a móvil, tablet y escritorio y se instala como app (PWA). Puntos de corte: menos de 600 px (móvil), 600 a 859 px (tablet vertical, tablero de hasta 700 px) y desde 860 px (dos columnas); en horizontal bajo 500 px de alto el tablero se mide por el alto. Respeta las zonas seguras (muescas). `public/manifest.webmanifest` declara la app; `src/pwa/sw.ts` es un service worker propio, sin librerías, con caché versionada por contenido (`escaque-<hash>`), que deja jugar sin conexión. Cuando hay versión nueva, un aviso lo dice y la partida en curso se guarda en el dispositivo (`localStorage`), así que actualizar no la pierde. `npm run build:site` genera `site/` con la lista de ficheros a precachear. `vercel.json` publica `site/` (la región `fra1` está fijada, aunque al ser estático solo afectaría a funciones; HSTS lo pone Vercel) y fija las cabeceras de seguridad en todas las respuestas: CSP estricta (`default-src 'none'`, solo recursos propios, `frame-ancestors 'none'`), `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy` cerrada y `Cross-Origin-Opener-Policy: same-origin`. Al ser una web estática no hay nonce por petición: la CSP no admite `unsafe-inline`, y `tools/vercel-config.test.mjs` comprueba que el sitio no lleve scripts ni estilos en línea. El cortafuegos y la protección de bots se configuran en el panel de Vercel.
+Escaque se adapta a móvil, tablet y escritorio y se instala como app (PWA). Cuatro composiciones, medidas en casillas: móvil (8 de ancho), tablet vertical (12, desde 700 px), ancha (16 por 10, desde 1000×600 px, sin desplazar la página) y baja (móvil apaisado o zoom del 200 %, con el tablero fijo a la izquierda). Respeta las zonas seguras (muescas). `public/manifest.webmanifest` declara la app; `src/pwa/sw.ts` es un service worker propio, sin librerías, con caché versionada por contenido (`escaque-<hash>`), que deja jugar sin conexión. Cuando hay versión nueva, un aviso lo dice y la partida en curso se guarda en el dispositivo (`localStorage`), así que actualizar no la pierde. `npm run build:site` genera `site/` con la lista de ficheros a precachear. `vercel.json` publica `site/` (la región `fra1` está fijada, aunque al ser estático solo afectaría a funciones; HSTS lo pone Vercel) y fija las cabeceras de seguridad en todas las respuestas: CSP estricta (`default-src 'none'`, solo recursos propios, `frame-ancestors 'none'`), `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy` cerrada y `Cross-Origin-Opener-Policy: same-origin`. Al ser una web estática no hay nonce por petición: la CSP no admite `unsafe-inline`, y `tools/vercel-config.test.mjs` comprueba que el sitio no lleve scripts ni estilos en línea. El cortafuegos y la protección de bots se configuran en el panel de Vercel.
 
 El diseño se hace antes en Claude Design y se copia en `docs/design` (README con origen, versión y fecha). Ningún cambio visual entra sin pasar por allí.
 
@@ -334,4 +335,4 @@ MIT. © 2026 Calvario TechLabs.
 
 ## Marca y firma
 
-Escaque es la marca del producto; **Calvario TechLabs** es su creadora. La firma «by Calvario TechLabs» aparece junto al nombre en la cabecera (solo desde 720×500 px), en el pie de todas las pantallas (con enlace a <https://calvariotechlabs.com/>) y en la pantalla «Acerca de Escaque» (`#/acerca`). Los metadatos (`author`, JSON-LD `WebApplication` con la creadora) están en `index.html`. Diseño en `docs/design/firma/` y en el lienzo (`docs/design/lienzo/`). La imagen Open Graph (`og-image.png`) también lleva la firma.
+Escaque es la marca del producto; **Calvario TechLabs** es su creadora. La firma «by Calvario TechLabs» aparece en el pie de todas las pantallas (con enlace a <https://calvariotechlabs.com/>) y en la pantalla «Acerca de Escaque» (`#/acerca`). Los metadatos (`author`, JSON-LD `WebApplication` con la creadora) están en `index.html`. Diseño en `docs/design/firma/` y en el lienzo (`docs/design/lienzo/`). La imagen Open Graph (`og-image.png`) también lleva la firma.

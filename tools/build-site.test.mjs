@@ -50,8 +50,8 @@ test("el manifiesto es instalable: nombre, inicio, pantalla completa, colores e 
   assert.equal(manifest.lang, "es");
   assert.equal(manifest.display, "standalone");
   assert.equal(manifest.start_url, "./");
-  assert.equal(manifest.theme_color, "#f1f3f5");
-  assert.equal(manifest.background_color, "#f1f3f5");
+  assert.equal(manifest.theme_color, "#e9eeff");
+  assert.equal(manifest.background_color, "#e9eeff");
   const purposes = manifest.icons.map((i) => `${i.sizes}/${i.purpose}`);
   for (const need of ["192x192/any", "512x512/any", "192x192/maskable", "512x512/maskable"]) assert.ok(purposes.includes(need), `falta el icono ${need}`);
   for (const icon of manifest.icons) assert.ok(existsSync(join(root, "public", icon.src)), `falta ${icon.src}`);

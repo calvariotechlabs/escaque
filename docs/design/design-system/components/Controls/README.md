@@ -1,3 +1,3 @@
-Botones de la partida: Nueva partida, Girar tablero, Deshacer jugada y Rehacer jugada.
+Botones de la partida: Deshacer, Girar, Nueva y Más.
 
-**Reglas.** «Nueva partida» es la única acción principal (`accent`). Alto mínimo de 44 px. Un botón desactivado usa `disabled`, texto `ink-muted` y borde discontinuo, no solo menos opacidad. Los rótulos son verbos en infinitivo.
+**Reglas.** Cada botón es una casilla (dos en móvil) con icono de trazo y palabra. Desactivado: borde discontinuo sobre el fondo, no solo menos color. «Más» abre en el sitio del coach las acciones menos frecuentes (Rehacer, Cargar PGN, Exportar PGN) y se cierra con el mismo botón o con Escape.

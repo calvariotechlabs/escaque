@@ -1,26 +1,13 @@
-Tipografías de Escaque (public/fonts/)
+Tipografía de Escaque (public/fonts/)
 
-Estas fuentes se sirven desde el propio dominio y se distribuyen con la
+Esta fuente se sirve desde el propio dominio y se distribuye con la
 SIL Open Font License 1.1, cuyo texto completo va al final de este fichero.
-Son recortes al alfabeto latino (subset «latin») en woff2, tomados de los
-paquetes de Fontsource 5.2.5, sin modificar.
+Es el recorte al alfabeto latino (subset «latin») de la versión variable en
+woff2, tomado del paquete de Fontsource 5.3.1, sin modificar.
 
-- space-grotesk-latin-600.woff2
-  Space Grotesk. Copyright 2020 The Space Grotesk Project Authors
-  (https://github.com/floriankarsten/space-grotesk)
-
-- ibm-plex-sans-latin-400.woff2, ibm-plex-sans-latin-600.woff2
-  IBM Plex Sans. Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"
-  (https://github.com/IBM/plex)
-
-- ibm-plex-mono-latin-500.woff2
-  IBM Plex Mono. Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"
-  (https://github.com/IBM/plex)
-
-This Font Software is licensed under the SIL Open Font License, Version 1.1.
-This license is copied below, and is also available with a FAQ at:
-http://scripts.sil.org/OFL
-
+- gabarito-latin-variable.woff2
+  Gabarito. Copyright 2023 The Gabarito Project Authors
+  (https://github.com/naipefoundry/gabarito)
 
 -----------------------------------------------------------
 SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
