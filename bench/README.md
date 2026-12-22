@@ -145,6 +145,8 @@ node tools/duelo.mjs --a dist --b ../main/dist --partidas 20 --ms 100   # prueba
 
 Resultado de B11 (issue #63): `bench/resultados/duelo-b11-dificil.json`, +96 =1 −3 contra main.
 
+Resultado de la issue #108 (solo cambia Fácil, que ya no ahoga al rival; 100 partidas contra main): +50 =9 −41, sin diferencia demostrable de fuerza (54,5 % de los puntos; intervalo del 95 %, de 45 % a 64 %).
+
 ## Reproducibilidad
 
 - El informe trae una **huella** (FNV-1a de 32 bits) de todo lo determinista: jugadas de Fácil y de profundidad 5, estabilidad e informes completos del coach (veredicto, mejor jugada y textos). Deja fuera los tiempos y los niveles Medio y Difícil, que dependen del reloj. Dos ejecuciones del mismo commit dan la misma huella; si cambia, ha cambiado el comportamiento.
