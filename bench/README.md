@@ -11,6 +11,10 @@ Stockfish **no es una dependencia de Escaque**: no está en `package.json`, no s
 | `posiciones.json` | 82 posiciones con su categoría, su FEN, una descripción y las jugadas que el coach debe analizar (además de la mejor de la referencia). Las que salen de partidas guardan las jugadas de origen (`origen`, `origenUci`). |
 | `referencia-stockfish.json` | Valoración de Stockfish de **todas las jugadas legales** de cada posición, con la metodología usada. |
 | `resultados/antes-b1.json` y `.md` | Medición del commit `5e9e946` (el auditado), antes de los cambios del coach (B1) y del motor (B11). Es el «antes» con el que se compararán. |
+| `muestra-partidas.json` | 500 jugadas al azar de 125 partidas generadas, para medir el acierto del coach (issue #108). |
+| `referencia-muestra.json` | Valoración de Stockfish de todas las jugadas legales de esas 500 posiciones. |
+| `resultados/acierto-coach.json` y `.md` | Resultado publicado en el README, jugada a jugada. |
+| `../tools/acierto-core.ts`, `../tools/acierto.ts` | Generan la muestra y miden el acierto. |
 | `../tools/stockfish-ref.mjs` | Genera la referencia (solo desarrollo). |
 | `../tools/banco-core.ts`, `../tools/banco.ts` | Métricas e informe. |
 | `../tests/banco.test.ts` | Comprueba en `npm test` que el banco y la referencia son válidos y que las métricas cuentan bien. |
@@ -106,6 +110,24 @@ Para cada jugada elegida:
 ### Estabilidad
 
 Diferencia de la evaluación de Alfil Beta entre profundidad 4 (la del coach) y 5 en cada posición. Se marcan las que cambian un peón o más (hallazgo H-11).
+
+## Acierto del coach en partidas
+
+El banco mide posiciones difíciles; esta muestra, cuánto fiarse del coach en una partida (issue #108).
+
+```bash
+npm run bench:acierto                       # compara el coach con la referencia guardada (1 min) y escribe resultados/acierto-coach.{json,md}
+npm run bench:acierto -- --generar 125      # vuelve a generar la muestra (mismas semillas, mismo resultado si no cambia el motor)
+npm run bench:referencia -- /ruta/a/stockfish-ubuntu-x86-64-avx2 --muestra --nodos 4000000 --procesos 4   # solo si cambia la muestra
+```
+
+- **Muestra.** Cada partida sale de una apertura de `aperturas.json` y de una semilla. Cada bando juega como Fácil o a profundidad 3, y una de cada diez jugadas es al azar. De cada partida se toman hasta cuatro posiciones al azar a partir de la séptima media jugada, sin las que tienen una sola jugada legal ni las repetidas. Se fijó antes de medir y no se ha descartado ninguna.
+- **Referencia.** Igual que la del banco, con 4.000.000 de nodos por posición.
+- **Veredicto de la referencia.** El mismo cálculo que en el banco: la curva y los umbrales del coach con las valoraciones de Stockfish, y «Mejor jugada» a 30 centipeones o menos (el coach usa 10).
+- **Coach.** `analyzeMove` a profundidad 4 sin reloj, así que el resultado no depende del equipo.
+- **Intervalos.** Wilson al 95 %, como si las jugadas fueran independientes. Salen cuatro de cada partida, así que son algo optimistas.
+- **Antes y después de la issue #108.** El coach de main (`a26c530`) da casi las mismas cifras en esta muestra: 297 veredictos iguales en lugar de 298 y los mismos errores detectados. Los cambios de esa issue corrigen contradicciones, no el alcance del análisis.
+- **Límites.** No son partidas de personas y solo hay 49 errores. Sirve para saber el orden de magnitud, no para afinar con ella: si se usa para ajustar el coach, hay que generar otra con semillas nuevas.
 
 ## Duelo entre versiones del motor
 
