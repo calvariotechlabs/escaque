@@ -23,25 +23,13 @@ export function stateLabel(state: LessonState, hints: number, helped = false): s
   return state === "en-curso" ? "En curso." : "Sin empezar.";
 }
 
-/** «2 de 6» (en negrita) y «lecciones completadas.» */
-export function progressSentence(done: number, total: number): { readonly count: string; readonly rest: string } {
-  return { count: `${done} de ${total}`, rest: "lecciones completadas." };
-}
-
-export const PROGRESS_LEGEND = "Segmento lleno: completada. Borde grueso: la lección que tienes abierta.";
-const TOTAL_WORD: Readonly<Record<number, string>> = { 3: "Tres", 4: "Cuatro", 5: "Cinco", 6: "Seis", 7: "Siete", 8: "Ocho" };
-
 /** Texto del botón de pistas: «Pedir pista 2 de 3», o «No quedan más pistas» cuando se han pedido todas. */
 export function hintButtonLabel(shown: number, total: number): string {
   return shown >= total ? "No quedan más pistas" : `Pedir pista ${shown + 1} de ${total}`;
 }
 
-export function hintTitle(number: number, total: number): string {
-  return `Pista ${number} de ${total}`;
-}
-
 export const CORRECT = "Correcto.";
-/** Antetítulos del sello de logro (CAL-398). */
+/** Antetítulos de la lección o el bloque superados. */
 export const LESSON_DONE_KICKER = "Lección superada";
 export const BLOCK_DONE_KICKER = "Bloque completado";
 export const INCORRECT = "Esa jugada no es la solución.";
@@ -72,7 +60,6 @@ export const ALL_DONE_TEXT = "Puedes repetir las que quieras o poner a prueba lo
 export const PLAY_ENGINE = "Jugar contra Alfil Beta";
 export const ALL_LESSONS = "Todas las lecciones";
 export const REPEAT_LESSON = "Repetir lección";
-export const RESTART_LESSON = "Reiniciar lección";
 export const LESSONS_TITLE = "Lecciones";
 
 export const RESTARTED = "Lección reiniciada.";
@@ -83,16 +70,11 @@ export const GROUP_TITLE: Readonly<Record<LessonGroup, string>> = { "primeros-pa
 
 const GROUP_LOWER: Readonly<Record<LessonGroup, string>> = { "primeros-pasos": "primeros pasos", tacticas: "tácticas" };
 
-export function groupDescription(group: LessonGroup, total: number): string {
-  if (group === "primeros-pasos") return "Para quien nunca ha jugado: cómo se mueve cada pieza, qué es el jaque y cómo se gana una partida.";
-  return `${TOTAL_WORD[total] ?? total} posiciones para practicar jugadas clave: el enroque, la captura al paso, la coronación y los mates.`;
-}
-
 export const LIST_INTRO = "Ejercicios cortos para practicar en el tablero. Si nunca has jugado, empieza por los primeros pasos. El orden es libre.";
 
-/** «Primeros pasos · lección 5 de 9» */
+/** «Primeros pasos, lección 5 de 9» */
 export function groupLessonPosition(group: LessonGroup, number: number, total: number): string {
-  return `${GROUP_TITLE[group]} · lección ${number} de ${total}`;
+  return `${GROUP_TITLE[group]}, lección ${number} de ${total}`;
 }
 
 /** Comienzo oculto del título de cada tarjeta, para el lector de pantalla: «Tácticas, lección 1: ». */
@@ -110,14 +92,13 @@ export function helpUsedSentence(hints: number, helped: boolean): string {
   return helped ? `Has usado ${pluralHints(hints)} y las casillas de ayuda.` : `Has usado ${pluralHints(hints)}.`;
 }
 
-const LOWER_WORD: Readonly<Record<number, string>> = { 2: "dos", 3: "tres", 4: "cuatro", 5: "cinco", 6: "seis", 7: "siete", 8: "ocho" };
-
-/** Contador de capturas: «Capturas: 1 de 3.» (en negrita) y lo que queda. `noun.one` lleva el artículo («un peón negro»). */
-export function counterSentence(done: number, total: number, noun: { readonly one: string; readonly many: string }): { readonly count: string; readonly rest: string } {
-  const left = total - done;
-  const rest = left <= 0 ? "" : left === 1 ? `Queda ${noun.one}.` : `Quedan ${LOWER_WORD[left] ?? left} ${noun.many}.`;
-  return { count: `Capturas: ${done} de ${total}.`, rest };
+/** Contador de capturas del objetivo: «Capturas: 1 de 3.» */
+export function counterText(done: number, total: number): string {
+  return `Capturas: ${done} de ${total}.`;
 }
+
+export const SHOW_SQUARES = "Ver casillas";
+export const HIDE_SQUARES = "Ocultar casillas";
 
 /** «b3, b5 y c2» */
 function joinList(items: readonly string[]): string {
@@ -136,8 +117,5 @@ export const NO_REPLY = "Las negras no mueven en este ejercicio. Te toca otra ve
 
 export const BLOCK_DONE_TITLE = "Has terminado los primeros pasos.";
 export const BLOCK_DONE_TEXT = "Ya sabes cómo se mueve cada pieza, qué es el jaque y cómo se gana una partida. Ahora puedes practicar tácticas o jugar una partida.";
-export function blockDoneMeta(total: number): string {
-  return `Completadas ${total} de ${total} lecciones.`;
-}
 export const START_TACTICS = "Empezar las lecciones de tácticas";
 export const PLAY_GAME = "Jugar una partida";

@@ -1,134 +1,77 @@
-/* Escaque · piezas, tablero, marcas, botones, lista de jugadas, estado y coronación. Copia fiel de docs/design/design-system/components/bundle.css; solo usa los tokens de tokens.css. */
+/* Escaque · tablero, piezas, marcas, flechas, arrastre y animación. Diseño: docs/design (issue #109). Los colores salen de tokens.css.
+   `--m` es la medida de una casilla (page.css): marcas y coordenadas crecen con ella. */
 .oculto{position:absolute;width:0;height:0;overflow:hidden}
 
 /* Degradados de las piezas (las paradas leen los tokens) */
-.gw-0{stop-color:var(--piece-white-hi)} .gw-1{stop-color:var(--piece-white-mid)} .gw-2{stop-color:var(--piece-white-lo)}
+.gw-0{stop-color:var(--piece-white-hi)} .gw-1{stop-color:var(--piece-white-lo)}
 .gb-0{stop-color:var(--piece-black-hi)} .gb-1{stop-color:var(--piece-black-mid)} .gb-2{stop-color:var(--piece-black-lo)}
 
-/* Pieza */
-.pieza{display:block;width:100%;height:100%;stroke:var(--piece-outline-white);stroke-width:1;stroke-linejoin:round}
+/* Pieza: relleno con degradado y contorno por fuera (paint-order), para no comerse la silueta. */
+.pieza{display:block;width:100%;height:100%;overflow:visible;stroke:var(--piece-outline-white);stroke-width:var(--piece-stroke);stroke-linejoin:round;paint-order:stroke}
 .pieza--b{stroke:var(--piece-outline-black)}
-.pieza .marca{fill:none;stroke:var(--piece-outline-white);stroke-width:1.2;stroke-linecap:round}
-.pieza--b .marca{stroke:var(--piece-mark-black)}
-.pieza .ojo{fill:var(--piece-outline-white);stroke:none}
-.pieza--b .ojo{fill:var(--piece-mark-black);stroke:none}
+.icono-pieza{display:block;flex:none}
 
-/* Tablero: rejilla 8x8 y coordenadas fuera de las casillas */
-.tablero{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;gap:var(--space-1) var(--space-2);width:min(100%,640px);color:var(--ink-muted);font:500 12px/16px var(--font-mono)}
-.tablero__rejilla{grid-column:2;grid-row:1;aspect-ratio:1;display:grid;grid-template-rows:repeat(8,1fr);outline:1px solid var(--line)}
-.tablero__fila{display:grid;grid-template-columns:repeat(8,1fr)}
-.tablero__rangos{grid-column:1;grid-row:1;display:flex;flex-direction:column;justify-content:space-around;align-items:center}
-.tablero__columnas{grid-column:2;grid-row:2;display:flex;justify-content:space-around}
-.casilla{position:relative;aspect-ratio:1;min-width:0}
-.casilla--clara{background:var(--square-light)}
-.casilla--oscura{background:var(--square-dark)}
-.casilla > .pieza,.casilla > img{position:relative;z-index:1;display:block;width:100%;height:100%}
+/* Tablero: rejilla 8x8 con las coordenadas dentro de las casillas del borde */
+.tablero{--borde:max(3px,calc(var(--m)*.045));position:relative;display:grid;width:calc(var(--m)*8);max-width:100%;color:var(--board-ink)}
+.tablero__rejilla{grid-area:1/1;aspect-ratio:1;display:grid;grid-template-rows:repeat(8,minmax(0,1fr))}
+.tablero__fila{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));min-height:0}
+.casilla{position:relative;display:grid;place-items:center;min-width:0;min-height:0;background-color:var(--fondo-casilla);background-image:var(--textura);background-size:calc(var(--m)*4);background-position:calc((var(--c)*137 + var(--r)*71)*-1px*var(--textura-mueve)) calc((var(--c)*53 + var(--r)*193)*-1px*var(--textura-mueve))}
+.casilla--clara{--fondo-casilla:var(--square-light);--textura:var(--textura-clara)}
+.casilla--oscura{--fondo-casilla:var(--square-dark);--textura:var(--textura-oscura)}
+/* Cada casilla enseña un trozo distinto de la veta (Ónix, Mármol…). */
+.casilla:nth-child(1){--c:0}.casilla:nth-child(2){--c:1}.casilla:nth-child(3){--c:2}.casilla:nth-child(4){--c:3}.casilla:nth-child(5){--c:4}.casilla:nth-child(6){--c:5}.casilla:nth-child(7){--c:6}.casilla:nth-child(8){--c:7}
+.tablero__fila:nth-child(1){--r:0}.tablero__fila:nth-child(2){--r:1}.tablero__fila:nth-child(3){--r:2}.tablero__fila:nth-child(4){--r:3}.tablero__fila:nth-child(5){--r:4}.tablero__fila:nth-child(6){--r:5}.tablero__fila:nth-child(7){--r:6}.tablero__fila:nth-child(8){--r:7}
+.casilla > .pieza{position:relative;z-index:1;width:82%;height:82%}
+
+.coord{position:absolute;z-index:1;font:700 max(11px,calc(var(--m)*.15))/1 var(--font);pointer-events:none}
+.coord--fila{left:max(3px,calc(var(--m)*.06));top:max(3px,calc(var(--m)*.06))}
+.coord--columna{right:max(3px,calc(var(--m)*.06));bottom:max(2px,calc(var(--m)*.05))}
+.casilla--oscura .coord{color:var(--board-ink-dark)}
+.casilla[data-marks~="last-move-from"] .coord,.casilla[data-marks~="last-move-to"] .coord{color:var(--board-ink)}
+.casilla[data-marks~="selected"] .coord,.casilla[data-bajo-dedo] .coord{color:var(--sobre-acento)}
 
 /* Marcas de casilla: el significado va en la forma, el color solo refuerza */
-.casilla::before,.casilla::after{content:"";position:absolute;pointer-events:none}
-/* Última jugada (CAL-390): origen y destino con la misma tinta; la forma los distingue (origen discontinuo, destino continuo). */
-.casilla[data-marks~="last-move-from"]::before,.casilla[data-marks~="last-move-to"]::before{inset:0;box-sizing:border-box;background:color-mix(in srgb,var(--mark-last-move) 92%,transparent)}
-.casilla[data-marks~="last-move-from"]::before{border:2px dashed color-mix(in srgb,var(--board-ink) 62%,transparent)}
-.casilla[data-marks~="last-move-to"]::before{border:2px solid color-mix(in srgb,var(--board-ink) 62%,transparent)}
-.casilla[data-marks~="selected"]::before{inset:0;border:0;background:color-mix(in srgb,var(--mark-selected) 60%,transparent);box-shadow:inset 0 0 0 3px var(--board-ink)}
-.casilla[data-marks~="check"]{background-image:radial-gradient(circle at 50% 50%,var(--mark-check) 0,transparent 72%);box-shadow:inset 0 0 0 3px var(--board-ink),inset 0 0 0 5px var(--board-halo)}
-/* Destino y captura: tinta opaca con un halo claro, para verse sobre casillas claras y oscuras (CAL-397). */
-.casilla[data-marks~="target"]:not([data-marks~="capture"])::after{inset:36%;border-radius:50%;background:var(--board-ink);box-shadow:0 0 0 2px var(--board-halo);z-index:2}
-.casilla[data-marks~="capture"]::after{inset:4%;border-radius:50%;border:4px solid var(--board-ink);box-shadow:0 0 0 2px var(--board-halo),inset 0 0 0 2px var(--board-halo);z-index:2}
-.casilla:focus-visible{outline:3px solid var(--board-ink);outline-offset:-3px;box-shadow:inset 0 0 0 5px var(--board-halo);z-index:3}
+.casilla::before,.casilla::after{content:"";position:absolute;box-sizing:border-box;pointer-events:none}
+.casilla[data-marks~="last-move-from"]::before{inset:0;background:var(--mark-from);border:var(--borde) dashed var(--board-ink)}
+.casilla[data-marks~="last-move-to"]::before{inset:0;background:var(--mark-to);border:var(--borde) solid var(--board-ink)}
+.casilla[data-marks~="selected"]::before,.casilla[data-bajo-dedo]::before{inset:0;background:var(--acento);border:var(--borde) solid var(--sobre-acento)}
+.casilla[data-marks~="check"]::before{inset:0;border:calc(var(--borde) + 1px) solid var(--mark-check);box-shadow:inset 0 0 0 2px #fff}
+.casilla[data-marks~="target"]:not([data-marks~="capture"])::after{width:28%;height:28%;border-radius:50%;background:var(--board-ink);box-shadow:0 0 0 2px var(--board-halo);z-index:2}
+.casilla[data-marks~="capture"]::after{inset:5%;border-radius:50%;border:var(--borde) solid var(--board-ink);box-shadow:0 0 0 2px var(--board-halo),inset 0 0 0 2px var(--board-halo);z-index:2}
+/* Meta de una lección: un círculo discontinuo; si además es destino, el punto va dentro. */
+.casilla[data-marks~="meta"]:not([data-marks~="capture"])::after{width:auto;height:auto;inset:12%;border-radius:50%;border:var(--borde) dashed var(--board-ink);background:none;box-shadow:0 0 0 2px var(--board-halo),inset 0 0 0 2px var(--board-halo);z-index:0}
+.casilla[data-marks~="meta"][data-marks~="target"]:not([data-marks~="capture"])::after{background:radial-gradient(circle,var(--board-ink) 0 18%,transparent 19%)}
+.casilla:focus-visible{outline:4px solid var(--board-ink);outline-offset:-4px;box-shadow:inset 0 0 0 7px var(--board-halo);z-index:3}
 
-
-/* Botones */
-.boton{min-height:44px;padding:0 var(--space-4);border-radius:var(--radius-sm);border:1.5px solid var(--control-border);background:var(--surface-raised);color:var(--ink);font:600 14px/20px var(--font-sans);cursor:pointer}
-.boton--principal{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
-.boton:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.boton[disabled]{opacity:1;color:var(--ink-muted);border-style:dashed;cursor:not-allowed}
-
-/* Modo de contraste forzado: los rellenos desaparecen, así que las marcas pasan a contorno y el punto de destino a un borde. */
-@media (forced-colors: active){
-  .casilla[data-marks]{outline:2px solid CanvasText;outline-offset:-2px}
-  .casilla[data-marks~="selected"]{outline-width:4px}
-  .casilla[data-marks~="target"]:not([data-marks~="capture"])::after{background:CanvasText;opacity:1}
-}
-
-/* Lista de jugadas */
-.jugadas{background:var(--surface-raised);border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--space-4);min-width:0}
-.jugadas__titulo{margin:0 0 var(--space-2);font:600 20px/28px var(--font-display)}
-.jugadas__lista{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:2.25em repeat(2,minmax(6em,max-content));justify-content:start;gap:var(--space-1);font:500 15px/24px var(--font-sans);font-variant-numeric:tabular-nums}
-.jugadas__lista li{display:contents}
-.jugadas__n{color:var(--ink-muted);font-weight:400}
-.jugada{padding:0 var(--space-2);border-radius:var(--radius-sm);border:0;background:none;color:var(--ink);font:500 15px/24px var(--font-mono);font-variant-numeric:tabular-nums;text-align:left;cursor:pointer;min-height:32px}
-.jugada[aria-current="true"]{background:var(--accent);color:var(--on-accent)}
-.jugada:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
-.jugadas__vacia{margin:0;color:var(--ink-muted);font:400 14px/20px var(--font-sans)}
-
-/* Estado de la partida */
-.estado{display:flex;align-items:center;gap:var(--space-2);padding:var(--space-3) var(--space-4);background:var(--surface-raised);border:1px solid var(--line);border-radius:var(--radius-md);font:400 14px/20px var(--font-sans)}
-.estado__turno{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--piece-outline-white);flex:none}
-.estado__turno--w{background:var(--piece-white-hi)}
-.estado__turno--b{background:var(--piece-black-mid);border-color:var(--piece-outline-black)}
-.estado strong{font-weight:600}
-/* Nivel de la partida en una segunda línea del estado: solo en móvil apaisado (CAL-390), donde la cabecera no tiene sitio para él. */
-.estado__sub{display:none;font:400 13px/16px var(--font-sans);color:var(--ink-muted)}
-.estado--fin{border-color:var(--ink);border-width:2px}
-
-/* Diálogo de coronación */
-.coronacion{background:var(--surface-raised);border:1px solid var(--control-border);border-radius:var(--radius-md);padding:var(--space-4);display:inline-block}
-.coronacion__titulo{margin:0 0 var(--space-3);font:600 20px/28px var(--font-display)}
-.coronacion__opciones{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--space-2)}
-.coronacion__opcion{width:72px;display:flex;flex-direction:column;align-items:center;gap:var(--space-1);padding:var(--space-2);border-radius:var(--radius-sm);border:1.5px solid var(--control-border);background:var(--square-light);color:var(--board-ink);font:600 14px/20px var(--font-sans);cursor:pointer}
-.coronacion__opcion .pieza,.coronacion__opcion img{width:48px;height:48px}
-.coronacion__opcion:focus-visible{outline:3px solid var(--board-ink);outline-offset:2px}
-
-/* Avisos de la app instalable: instalar, sin conexión y versión nueva */
-.aviso{display:flex;flex-direction:column;gap:var(--space-3);padding:var(--space-3) var(--space-4);background:var(--surface-raised);border:1px solid var(--line);border-radius:var(--radius-md);font:400 14px/20px var(--font-sans)}
-.aviso__titulo{margin:0;font:600 14px/20px var(--font-sans)}
-.aviso__texto{margin:0}
-.aviso__acciones{display:flex;flex-wrap:wrap;gap:var(--space-2)}
-.aviso__acciones .boton{flex:1 1 auto}
-.aviso--sin-conexion{border:2px dashed var(--control-border)}
-.aviso--nueva{border:2px solid var(--accent)}
-
-/* Panel «Capturas»: piezas capturadas por cada bando y ventaja de material (diseño CAL-392, lienzo «Capturas · …»). */
-.capturas{display:flex;flex-direction:column;gap:var(--space-2);background:var(--surface-raised);border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--space-3) var(--space-4);min-width:0;color:var(--ink);font:400 14px/20px var(--font-sans)}
-.capturas__titulo{margin:0;font:600 16px/24px var(--font-display)}
-.capturas__lista{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--space-1)}
-.capturas__fila{display:grid;grid-template-columns:6.5em minmax(0,1fr) auto;align-items:center;column-gap:var(--space-2);min-height:32px}
-.capturas__quien{display:inline-flex;align-items:center;gap:var(--space-2);font-weight:600}
-.capturas__piezas{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--space-2);min-width:0}
-.capturas__grupo{display:inline-flex}
-.capturas__grupo .pieza{flex:none;width:28px;height:28px}
-.capturas__grupo .pieza + .pieza{margin-left:-11px}
-.capturas__nada{color:var(--ink-muted)}
-.capturas__ventaja{font:600 14px/20px var(--font-sans);font-variant-numeric:tabular-nums;padding:0 var(--space-2);border:1.5px solid var(--ink);border-radius:999px}
-.capturas__vacio{margin:0;color:var(--ink-muted)}
-/* Sin capturas el panel se pliega a una línea: título y «Ninguna todavía» (CAL-404, lámina «Cierre de la revisión visual 2»). */
-.capturas:has(.capturas__vacio){flex-direction:row;flex-wrap:wrap;align-items:center;column-gap:var(--space-3);row-gap:0}
-.capturas__nota{margin:0;color:var(--ink-muted);font-size:13px;line-height:16px}
-/* Flechas sobre el tablero (CAL-394, lienzo «Coach mejorado»): misma celda que la rejilla, encima de las piezas y sin recibir clics. */
-.tablero__flechas{grid-column:2;grid-row:1;width:100%;height:100%;pointer-events:none;z-index:2;overflow:visible}
+/* Flechas sobre el tablero: misma celda que la rejilla, encima de las piezas y sin recibir clics. */
+.tablero__flechas{grid-area:1/1;width:100%;height:100%;pointer-events:none;z-index:2;overflow:visible}
 .flecha{fill:none;stroke-linecap:round;stroke-linejoin:round}
-.flecha-borde{fill:none;stroke:#fff;stroke-width:.3;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
-.flecha--mejor{stroke:var(--arrow-best);stroke-width:.2}
+.flecha-borde{fill:none;stroke:#fff;stroke-width:.24;stroke-linecap:round;stroke-linejoin:round}
+.flecha--mejor{stroke:var(--arrow-best);stroke-width:.14}
 .flecha-punta--mejor{fill:var(--arrow-best)}
-.flecha--tuya{stroke:var(--arrow-yours);stroke-width:.13;stroke-dasharray:.24 .18;opacity:.85}
-.flecha-punta--tuya{fill:none;stroke:var(--arrow-yours);stroke-width:.09;stroke-linejoin:round;opacity:.85}
-/* Vista de la posición de antes de la jugada revisada: aviso encima del tablero y leyenda de flechas debajo. */
-.vista-revision{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-2) var(--space-3);margin:0 0 var(--space-2);padding:var(--space-2) var(--space-3);border:2px solid var(--accent);border-radius:var(--radius-sm);background:var(--surface-raised);color:var(--ink);font:400 14px/20px var(--font-sans)}
-.vista-revision p{margin:0;min-width:0;flex:1 1 220px}
-.vista-revision strong{display:block;font-weight:600}
-.vista-revision .boton{min-height:44px}
-.leyenda-flechas{display:flex;flex-wrap:wrap;gap:var(--space-1) var(--space-4);margin:var(--space-2) 0 0;padding:0;list-style:none;color:var(--ink-muted);font:400 13px/20px var(--font-sans)}
-.leyenda-flechas li{display:inline-flex;align-items:center;gap:var(--space-2)}
-.leyenda-flechas svg{flex:none;width:28px;height:12px;overflow:visible}
-.leyenda-flechas .flecha--mejor{stroke:var(--accent);stroke-width:3}
-.leyenda-flechas .flecha--tuya{stroke:var(--ink);opacity:.6;stroke-width:2;stroke-dasharray:3 2.5}
-.leyenda-flechas .flecha-punta--tuya{stroke:var(--ink);opacity:.6;stroke-width:1.4}
-.leyenda-flechas .flecha-punta--mejor{fill:var(--accent)}
-.vista-revision[hidden],.leyenda-flechas[hidden]{display:none}
+.flecha--tuya{stroke:var(--arrow-yours);stroke-width:.1;stroke-dasharray:.2 .16}
+.flecha-punta--tuya{fill:var(--arrow-yours);stroke:var(--arrow-yours);stroke-width:.06;stroke-linejoin:round}
+
+/* Los tableros que se juegan reciben el arrastre con el dedo sin desplazar la página, y una pulsación larga
+   no selecciona texto ni abre el menú de Safari en iOS, que cortaría el gesto. */
+.tablero--jugable .tablero__rejilla{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.casilla[data-square]{cursor:pointer}
+
+/* Arrastre: la pieza sube sobre el dedo, en su casilla queda una copia tenue y el nombre de la casilla va junto a la pieza. */
+.pieza--elevada{filter:drop-shadow(0 6px 5px rgba(0,0,0,.4))}
+.casilla > .pieza.pieza--origen{position:absolute;inset:9%;opacity:.3;pointer-events:none}
+.arrastre__etiqueta{position:absolute;z-index:5;padding:2px 10px;background:var(--fuerte);color:var(--sobre-fuerte);font:700 1rem/1.4 var(--font);pointer-events:none;white-space:nowrap}
+
+/* Piezas que se mueven: la casilla de la que viaja queda por encima y la pieza no recoge clics al pasar. */
+.casilla--anima{z-index:4}
+.casilla--anima > .pieza{pointer-events:none}
+.casilla > .pieza.pieza--copia{position:absolute;inset:9%;pointer-events:none}
+.casilla > .pieza.pieza--capturada{z-index:0}
+.casilla > .pieza.pieza--corona{z-index:2}
+
+/* Contraste forzado: los rellenos desaparecen, así que las marcas pasan a contorno. */
 @media (forced-colors: active){
-  .flecha--mejor,.flecha--tuya,.flecha-punta--tuya{stroke:CanvasText;opacity:1}
-  .flecha-punta--mejor{fill:CanvasText;opacity:1}
-  .flecha-borde{stroke:Canvas}
-  .vista-revision{border-color:CanvasText}
+  .tablero__rejilla{outline:1px solid CanvasText}
+  .casilla{forced-color-adjust:none}
+  .arrastre__etiqueta{border:1px solid CanvasText}
 }

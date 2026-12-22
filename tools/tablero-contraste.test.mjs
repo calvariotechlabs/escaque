@@ -1,8 +1,9 @@
-// Contraste del tablero (CAL-397): los dos tableros cumplen WCAG 1.4.11 (3:1 en gráficos) en sus casillas, marcas y flechas.
+// Contraste de los nueve estilos (issue #109): los gráficos del tablero cumplen WCAG 1.4.11 (3:1) y los textos de la interfaz, 1.4.3 (4,5:1).
 // Lee los colores de src/ui/tokens.css, que es la fuente, así que un cambio de color que baje del mínimo falla aquí.
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { STYLES } from "../dist/src/ui/estilos.js";
 
 const tokens = readFileSync(new URL("../src/ui/tokens.css", import.meta.url), "utf8");
 const board = readFileSync(new URL("../src/ui/board.css", import.meta.url), "utf8");
@@ -13,10 +14,10 @@ function block(selector) {
   return tokens.slice(start, tokens.indexOf("}", start));
 }
 function vars(text) {
-  return Object.fromEntries([...text.matchAll(/--([a-z-]+):\s*(#[0-9a-f]{6})/g)].map((m) => [m[1], m[2]]));
+  return Object.fromEntries([...text.matchAll(/--([a-z0-9-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2]]));
 }
 const base = vars(block(":root"));
-const THEMES = { bosque: base, nogal: { ...base, ...vars(block(':root[data-tablero="nogal"]')) } };
+const THEMES = Object.fromEntries(STYLES.map((id) => [id, id === "azul" ? base : { ...base, ...vars(block(`:root[data-estilo="${id}"]`)) }]));
 
 const rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
 const lum = (c) => {
@@ -27,38 +28,55 @@ const ratio = (a, b) => {
   const [x, y] = [lum(a), lum(b)];
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 };
-const mix = (a, b, p) => "#" + rgb(a).map((v, i) => Math.round(v * p + rgb(b)[i] * (1 - p)).toString(16).padStart(2, "0")).join("");
+
+/** Los colores de un relleno: uno si es liso, varios si es un degradado. */
+const colors = (value) => value.match(/#[0-9a-f]{6}/g) ?? [];
+function atLeast(minimum, front, back, what) {
+  for (const f of colors(front)) for (const b of colors(back)) assert.ok(ratio(f, b) >= minimum, `${what}: ${f} sobre ${b} da ${ratio(f, b).toFixed(2)}`);
+}
 
 for (const [name, t] of Object.entries(THEMES)) {
-  describe(`tablero ${name}`, () => {
+  describe(`estilo ${name}`, () => {
     const squares = { clara: t["square-light"], oscura: t["square-dark"] };
-    it("las dos casillas se distinguen (3:1)", () => assert.ok(ratio(squares.clara, squares.oscura) >= 3));
-    for (const [kind, sq] of Object.entries(squares)) {
-      it(`contorno de las piezas y anillos sobre casilla ${kind}`, () => {
-        assert.ok(ratio(t["piece-outline-white"], sq) >= 3, "contorno de pieza blanca");
-        assert.ok(ratio(t["piece-outline-black"], sq) >= 3, "contorno de pieza negra");
-        assert.ok(ratio(t["board-ink"], sq) >= 3, "anillo de foco, jaque y captura");
+    const ink = { clara: t["board-ink"], oscura: t["board-ink-dark"] };
+    it("las dos casillas se distinguen (3:1)", () => atLeast(3, squares.clara, squares.oscura, "casillas"));
+    for (const [kind, square] of Object.entries(squares)) {
+      it(`las piezas se distinguen de la casilla ${kind}, por su relleno o por su contorno`, () => {
+        const best = (...values) => Math.max(...values.map((v) => ratio(v, square)));
+        assert.ok(best(t["piece-white"], t["piece-outline-white"]) >= 3, "pieza blanca");
+        assert.ok(best(t["piece-black"], t["piece-outline-black"]) >= 3, "pieza negra");
       });
-      it(`la última jugada se ve sobre casilla ${kind}`, () => {
-        const fill = mix(t["mark-last-move"], sq, 0.92);
-        assert.ok(ratio(mix(t["board-ink"], fill, 0.62), fill) >= 3, "borde sobre relleno");
-      });
-      it(`la selección se ve sobre casilla ${kind}`, () => {
-        assert.ok(ratio(t["board-ink"], mix(t["mark-selected"], sq, 0.6)) >= 3, "anillo sobre relleno");
+      it(`la coordenada se lee sobre casilla ${kind}`, () => atLeast(4.5, ink[kind], square, "coordenada"));
+      it(`el punto de destino y el foco se ven sobre casilla ${kind}, por la tinta o por el halo`, () => {
+        assert.ok(Math.max(ratio(t["board-ink"], square), ratio(t["board-halo"], square)) >= 3);
       });
     }
-    it("el halo claro se ve sobre la tinta y sobre la casilla oscura", () => {
-      assert.ok(ratio(t["board-halo"], t["board-ink"]) >= 3);
-      assert.ok(ratio(t["board-halo"], squares.oscura) >= 3);
+    it("las dos piezas se distinguen entre sí", () => atLeast(4.5, t["piece-white"], t["piece-black"], "piezas"));
+    it("la tinta y el halo del tablero se distinguen", () => atLeast(3, t["board-halo"], t["board-ink"], "halo"));
+    it("el borde de la última jugada y de la selección se ve sobre su relleno", () => {
+      atLeast(3, t["board-ink"], t["mark-from"], "origen");
+      atLeast(3, t["board-ink"], t["mark-to"], "destino");
+      atLeast(3, t["sobre-acento"], t["acento"], "elegida");
     });
-    it("las flechas se ven sobre su borde claro, y el borde sobre la casilla oscura", () => {
-      assert.ok(ratio(t["arrow-best"], "#ffffff") >= 3);
-      assert.ok(ratio(t["arrow-yours"], "#ffffff") >= 3);
-      assert.ok(ratio("#ffffff", squares.oscura) >= 3);
-      assert.ok(ratio(t["arrow-best"], squares.clara) >= 3);
+    it("las flechas se ven sobre su borde claro", () => {
+      atLeast(3, t["board-ink"], "#ffffff", "mejor");
+      atLeast(3, t["arrow-yours"], "#ffffff", "tuya");
+    });
+    it("todos los textos de la interfaz llegan a 4,5:1", () => {
+      atLeast(4.5, t["tinta"], t["fondo-1"], "texto sobre el fondo");
+      atLeast(4.5, t["tinta"], t["fondo-2"], "texto sobre la otra casilla del fondo");
+      atLeast(4.5, t["tinta"], t["panel"], "texto sobre panel");
+      atLeast(4.5, t["tinta-2"], t["panel-2"], "texto sobre panel 2");
+      atLeast(4.5, t["sobre-fuerte"], t["fuerte"], "texto sobre fuerte");
+      atLeast(4.5, t["sobre-acento"], t["acento"], "texto sobre acento");
+      atLeast(4.5, t["sobre-turno"], t["turno"], "texto sobre turno");
     });
   });
 }
+
+it("sin elegir nada, el modo oscuro enseña exactamente Ónix", () => {
+  assert.deepEqual({ ...base, ...vars(block(":root:not([data-estilo])")) }, THEMES.onix);
+});
 
 describe("reglas del tablero", () => {
   it("el punto de destino y la captura no son translúcidos y llevan halo", () => {
@@ -68,13 +86,8 @@ describe("reglas del tablero", () => {
       assert.ok(!/opacity/.test(rule), "no debe ser translúcido");
     }
   });
-  it("las flechas usan colores fijos y no los de la interfaz", () => {
-    const arrows = board.slice(board.indexOf(".tablero__flechas"), board.indexOf(".vista-revision"));
-    assert.ok(/--arrow-best/.test(arrows) && /--arrow-yours/.test(arrows));
-    assert.ok(!/var\(--(accent|ink)\)/.test(arrows), "las flechas no deben depender del tema de la interfaz");
-  });
-  it("jaque y foco llevan anillo doble", () => {
-    assert.match(board, /\[data-marks~="check"\]\{[^}]*--board-halo/);
+  it("el jaque y el foco llevan anillo doble", () => {
+    assert.match(board, /\[data-marks~="check"\]::before\{[^}]*--mark-check[^}]*box-shadow/);
     assert.match(board, /\.casilla:focus-visible\{[^}]*--board-halo/);
   });
 });

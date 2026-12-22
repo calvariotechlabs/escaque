@@ -1,7 +1,7 @@
 // Textos en español de la interfaz: SAN con C A T D R, anuncios y fin de partida.
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { sanToSpanish, statusMessage, moveAnnouncement, newGameWarning, machineMoveAnnouncement, resultMessage, machineHeading } from "../src/ui/notation.js";
+import { sanToSpanish, statusMessage, moveAnnouncement, newGameWarning, machineMoveAnnouncement, resultMessage, selectedMessage } from "../src/ui/notation.js";
 
 describe("SAN en español", () => {
   it("traduce las letras de las piezas", () => {
@@ -91,16 +91,17 @@ describe("jugar contra la máquina: textos", () => {
     assert.equal(machineMoveAnnouncement("Nf6", "Juegan las blancas."), "Alfil Beta juega Cf6. Juegan las blancas.");
   });
 
+  it("pieza elegida: a cuántas casillas puede ir", () => {
+    assert.equal(selectedMessage("b", "c4", 7), "Alfil de c4 elegido. Puedes llevarlo a 7 casillas.");
+    assert.equal(selectedMessage("r", "a1", 1), "Torre de a1 elegida. Puedes llevarla a una casilla.");
+    assert.equal(selectedMessage("q", "d1", 0), "Dama de d1 elegida. No puede moverse.");
+  });
+
   it("resultado visto desde la persona", () => {
     const mate = { kind: "checkmate", winner: "w" } as const;
     assert.deepEqual(resultMessage(mate, "w"), { title: "Has ganado.", text: "Jaque mate. Ganan las blancas." });
     assert.deepEqual(resultMessage(mate, "b"), { title: "Has perdido.", text: "Jaque mate. Ganan las blancas." });
     assert.deepEqual(resultMessage({ kind: "stalemate" }, "b"), { title: "Tablas.", text: "Tablas por ahogado." });
     assert.equal(resultMessage({ kind: "ongoing" }, "w"), null);
-  });
-
-  it("cabecera", () => {
-    assert.equal(machineHeading("Medio", false), "Contra Alfil Beta · nivel Medio");
-    assert.equal(machineHeading("Medio", true), "Alfil Beta · Medio");
   });
 });

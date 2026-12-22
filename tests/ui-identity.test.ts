@@ -1,33 +1,59 @@
-// Identidad visual (CAL-398): textos y decisiones de los microdetalles. Lo visual está en src/ui/identidad.css.
+// Identidad visual (CAL-398): textos y decisiones de los microdetalles. Lo visual está en src/ui/partida.css.
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { machineStatusParts, finishedParts, resultView, shouldCelebrate, CONFETTI_COUNT } from "../src/ui/identity.js";
+import { gameDescription, statusView, finishedParts, resultView, shouldCelebrate, CONFETTI_COUNT } from "../src/ui/identity.js";
 
 const ongoing = { kind: "ongoing" } as const;
 const mateW = { kind: "checkmate", winner: "w" } as const;
 
-describe("estado contra la máquina, en partes", () => {
-  it("separa «Te toca» del texto para pintarlo como etiqueta", () => {
-    assert.deepEqual(machineStatusParts(ongoing, "w", false, true, false), { text: "Juegan las blancas.", yourTurn: true, check: false });
-    assert.deepEqual(machineStatusParts(ongoing, "b", false, false, false), { text: "Juegan las negras.", yourTurn: false, check: false });
+const NONE = { color: null, points: 0 } as const;
+const base = { status: ongoing, turn: "w", inCheck: false, player: "w", thinking: false, slow: false, machineSan: null, lead: NONE } as const;
+const text = (v: { before: string; san: string; rest: string }): string => v.before + v.san + v.rest;
+
+describe("estado de la partida: título y detalle", () => {
+  it("te toca: qué ha jugado la máquina y quién va por delante", () => {
+    assert.deepEqual(statusView(base), { title: "Te toca.", before: "Mueves con las blancas.", san: "", rest: "", tone: "turno" });
+    const reply = statusView({ ...base, machineSan: "Rxf7", lead: { color: "b", points: 2 } });
+    assert.deepEqual(reply, { title: "Te toca.", before: "Alfil Beta ha jugado ", san: "Rxf7", rest: " y va 2 puntos por delante.", tone: "turno" });
+    assert.equal(text(statusView({ ...base, machineSan: "e5", lead: { color: "w", points: 1 } })), "Alfil Beta ha jugado e5. Vas 1 punto por delante.");
+    assert.equal(text(statusView({ ...base, machineSan: "e5" })), "Alfil Beta ha jugado e5.");
   });
 
-  it("en jaque y con tu turno, dice qué hacer", () => {
-    assert.deepEqual(machineStatusParts(ongoing, "w", true, true, false), { text: "Juegan las blancas: sal del jaque.", yourTurn: true, check: true });
+  it("en jaque lo dice el título y el detalle dice qué hacer", () => {
+    const view = statusView({ ...base, inCheck: true, machineSan: "Dh4+" });
+    assert.equal(view.title, "Jaque.");
+    assert.equal(text(view), "Alfil Beta ha jugado Dh4+. Protege a tu rey.");
   });
 
-  it("en jaque la máquina, la etiqueta «Jaque» lo dice y el texto no lo repite", () => {
-    assert.deepEqual(machineStatusParts(ongoing, "b", true, false, true), { text: "Juegan las negras. Alfil Beta está pensando.", yourTurn: false, check: true });
-    assert.deepEqual(machineStatusParts(ongoing, "b", true, false, false), { text: "Juegan las negras.", yourTurn: false, check: true });
+  it("mientras mueve la máquina: «Pensando.», y el aspecto cambia solo si tarda", () => {
+    const quick = statusView({ ...base, turn: "b", thinking: true });
+    assert.equal(quick.title, "Pensando.");
+    assert.equal(quick.tone, "turno");
+    assert.equal(statusView({ ...base, turn: "b", thinking: true, slow: true }).tone, "piensa");
   });
 
-  it("mientras piensa la máquina no te toca", () => {
-    assert.deepEqual(machineStatusParts(ongoing, "b", false, false, true), { text: "Juegan las negras. Alfil Beta está pensando.", yourTurn: false, check: false });
+  it("si la máquina no piensa (falló o se mira una jugada pasada), dice de quién es el turno", () => {
+    assert.equal(statusView({ ...base, turn: "b" }).title, "Juegan las negras.");
   });
 
-  it("al terminar no hay turno ni jaque", () => {
-    assert.deepEqual(machineStatusParts(mateW, "b", false, false, false), { text: "Jaque mate. Ganan las blancas.", yourTurn: false, check: false });
-    assert.deepEqual(machineStatusParts({ kind: "stalemate" }, "w", false, true, false), { text: "Tablas por ahogado.", yourTurn: false, check: false });
+  it("dos jugadores: el turno, y en jaque qué hacer", () => {
+    assert.equal(statusView({ ...base, player: null }).title, "Juegan las blancas.");
+    const check = statusView({ ...base, player: null, turn: "b", inCheck: true });
+    assert.equal(check.title, "Jaque.");
+    assert.equal(text(check), "Juegan las negras: sal del jaque.");
+  });
+
+  it("al terminar, el resultado y la causa", () => {
+    const view = statusView({ ...base, player: null, status: mateW, turn: "b", inCheck: true });
+    assert.equal(view.title, "Jaque mate.");
+    assert.equal(text(view), "Ganan las blancas.");
+  });
+});
+
+describe("qué partida es (menú «Más opciones»)", () => {
+  it("dice el color, el nivel y dónde se guarda", () => {
+    assert.equal(gameDescription({ mode: "maquina", level: "medio", player: "w" }), "Juegas con blancas contra Alfil Beta, nivel Medio. La partida se guarda en este dispositivo.");
+    assert.equal(gameDescription({ mode: "dos" }), "Dos jugadores en este dispositivo. La partida se guarda aquí mismo.");
   });
 });
 
@@ -44,7 +70,7 @@ describe("fin de partida en el estado (dos jugadores)", () => {
 });
 
 describe("resultado contra la máquina", () => {
-  it("ganar: victoria, con sello de logro", () => {
+  it("ganar: victoria", () => {
     assert.deepEqual(resultView(mateW, "w"), { kind: "gana", kicker: "Victoria", title: "Has ganado.", text: "Jaque mate. Ganan las blancas." });
   });
 

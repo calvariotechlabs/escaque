@@ -122,31 +122,7 @@ export function saveProgress(store: KeyValueStore | null, progress: LessonProgre
   }
 }
 
-// --- Aviso «¿Nunca has jugado?» en Jugar ---------------------------------------------
-
-export const BEGINNER_KEY = "escaque:aviso-novato";
-
-/** El aviso sale solo a quien no tiene ningún progreso de lecciones y no lo ha descartado. */
-export function showBeginnerNotice(progress: LessonProgress, dismissed: boolean): boolean {
-  return !dismissed && progress.done.size === 0 && progress.kept.size === 0 && progress.current === null;
-}
-
-/** ¿Se pulsó «Ahora no» en este dispositivo? Sin almacenamiento, no. */
-export function isBeginnerDismissed(store: KeyValueStore | null): boolean {
-  if (store === null) return false;
-  try {
-    return store.getItem(BEGINNER_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-/** Recuerda «Ahora no». Si no se puede guardar, el aviso solo se oculta hasta recargar. */
-export function dismissBeginner(store: KeyValueStore | null): void {
-  if (store === null) return;
-  try {
-    store.setItem(BEGINNER_KEY, "1");
-  } catch {
-    // Sin almacenamiento el aviso volverá a salir la próxima vez.
-  }
+/** El inicio ofrece «¿Primera vez?» solo a quien no tiene ningún progreso de lecciones. */
+export function showBeginnerNotice(progress: LessonProgress): boolean {
+  return progress.done.size === 0 && progress.kept.size === 0 && progress.current === null;
 }

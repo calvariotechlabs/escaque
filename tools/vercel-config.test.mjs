@@ -104,6 +104,6 @@ test("los metadatos de marca de index.html: JSON-LD válido con la creadora y ©
   assert.equal(data.name, "Escaque");
   assert.deepEqual(data.creator, { "@type": "Organization", name: "Calvario TechLabs", url: "https://calvariotechlabs.com/" });
   assert.match(html, /<meta name="author" content="Calvario TechLabs">/);
-  assert.match(html, /© 2026 Calvario TechLabs/);
+  assert.match(html, /© 2026<span class="solo-lector"> Calvario TechLabs<\/span>/, "a la vista el nombre ya va al lado, en la firma");
   assert.match(html, /<meta property="og:image" content="https:\/\/escaque\.calvariotechlabs\.com\/og-image\.png">/, "la imagen OG sigue siendo la de siempre, sin firma, hasta que Sergio decida");
 });

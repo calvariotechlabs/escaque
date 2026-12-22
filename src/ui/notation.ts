@@ -116,6 +116,14 @@ export function statusMessage(status: GameStatus, turn: Color, inCheck: boolean)
   }
 }
 
+/** Pieza elegida y a cuántas casillas puede ir (se ve en el estado): «Torre de a1 elegida. Puedes llevarla a 2 casillas.» */
+export function selectedMessage(piece: PieceType, square: string, targets: number): string {
+  const { name, feminine } = NAMES[piece];
+  const end = feminine ? "a" : "o";
+  const where = targets === 0 ? "No puede moverse." : `Puedes llevarl${end} a ${targets === 1 ? "una casilla" : `${targets} casillas`}.`;
+  return `${capitalize(name)} de ${square} elegid${end}. ${where}`;
+}
+
 /** Texto del diálogo de nueva partida (lienzo «Nueva partida · móvil»): cuántas jugadas se pierden. */
 export function newGameWarning(plies: number): string {
   return plies === 1 ? "Se perderá la jugada de esta partida." : `Se perderán las ${plies} jugadas de esta partida.`;
@@ -135,9 +143,4 @@ export function resultMessage(status: GameStatus, player: Color): { title: strin
   const text = statusMessage(status, player, false);
   if (status.kind === "checkmate") return { title: status.winner === player ? "Has ganado." : "Has perdido.", text };
   return { title: "Tablas.", text };
-}
-
-/** Texto de la cabecera de la partida contra la máquina. */
-export function machineHeading(levelName: string, short: boolean): string {
-  return short ? `${ENGINE_NAME} · ${levelName}` : `Contra ${ENGINE_NAME} · nivel ${levelName}`;
 }

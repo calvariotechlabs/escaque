@@ -3,7 +3,6 @@
 // entra con textContent; solo los iconos son marcado fijo. El panel nunca toma
 // el foco, y solo el veredicto (`role="status"`) se anuncia: al cambiar de
 // estado se reescribe el contenido de esa misma región, que no se destruye.
-import { emptyState } from "./brand.js";
 import type { SquareMark } from "../coach/index.js";
 import { COACH_TEXT, glueNumbers, type EvaluationView, type FindingView, type HintsView, type ReportView } from "./coach.js";
 
@@ -12,29 +11,32 @@ const SVG = (inner: string): string =>
 const STROKE = 'fill="none" stroke="currentColor" stroke-width="1.8"';
 const ICON_GRAVE = SVG(`<path d="M10 2 18.5 17.5H1.5Z" ${STROKE} stroke-linejoin="round"/><path d="M10 7.5v5M10 14.6v.4" ${STROKE} stroke-linecap="round"/>`);
 const ICON_DUDOSA = SVG(`<circle cx="10" cy="10" r="8" ${STROKE} stroke-dasharray="3 2.4"/><path d="M10 6v4.5M10 13.2v.4" ${STROKE} stroke-linecap="round"/>`);
-const ICON_BUENA = SVG(`<circle cx="10" cy="10" r="8" ${STROKE}/><path d="m6 10.3 2.8 2.8L14.2 7.5" ${STROKE} stroke-linecap="round" stroke-linejoin="round"/>`);
 const ICON_MATE = SVG(`<path d="M7 3h6M10 3v3M6 17h8M7.5 17l.8-7a3 3 0 1 1 3.4 0l.8 7" ${STROKE} stroke-linecap="round" stroke-linejoin="round"/>`);
 // Marcas de las dos líneas (issue #87): la forma de la flecha de cada jugada, como en la leyenda del tablero.
 const MARK_PLAYED = `<svg class="linea__marca" viewBox="0 0 28 12" aria-hidden="true" focusable="false"><path class="flecha flecha--tuya" d="M2 6H20"/><path class="flecha-punta--tuya" d="M19.5 2.5 25.5 6l-6 3.5Z"/></svg>`;
 const MARK_BEST = `<svg class="linea__marca" viewBox="0 0 28 12" aria-hidden="true" focusable="false"><path class="flecha flecha--mejor" d="M2 6H20"/><path class="flecha-punta--mejor" d="M19 1.5 26 6l-7 4.5Z"/></svg>`;
-const SEVERITY_ICON = { grave: ICON_GRAVE, dudosa: ICON_DUDOSA, buena: ICON_BUENA } as const;
 const FINDING_ICON = { "mate-en-1": ICON_MATE, "pieza-colgando": ICON_GRAVE, "captura-gratis": ICON_DUDOSA } as const;
 
 /** Dónde está el panel y cómo se escribe la jugada. Por defecto, el coach de la partida. */
 export interface CoachPanelOptions {
   /** Prefijo de los id del esqueleto: `<prefijo>`, `<prefijo>-jugada`, `-veredicto`, `-resumen` y `-avisos`. */
   readonly prefix?: string;
-  /** Contenido de la línea de la jugada; por defecto, «Jugada revisada: 4. Cf3» (o «Tu jugada: 3. a3» si es la anterior). */
-  readonly moveLine?: (label: string, previous: boolean) => Node[];
-  /** Nivel de los subtítulos (Evaluación y avisos): un nivel por debajo del título del panel. Por defecto, h3. */
+  /** Contenido de la línea de la jugada; por defecto, «6. Cxf7» con «Jugada revisada» para el lector de pantalla. */
+  readonly moveLine?: (label: string) => Node[];
+  /** Nivel de los títulos de los avisos: un nivel por debajo del título del panel. Por defecto, h3. */
   readonly subheading?: "h3" | "h4";
   /**
-   * «Ver en el tablero» de la mejor jugada (CAL-394): se llama con `true` al pedir la vista de la
-   * posición de antes y con `false` al volver. Sin esta opción el bloque no lleva botón (repaso).
+   * «Ver la mejor»: se llama con `true` al pedir la vista de la posición de antes y con `false` al volver.
    */
-  readonly onBest?: (active: boolean) => void;
-  /** «Pedir pista» (CAL-394). Sin esta opción el panel no tiene pistas. */
+  readonly onBest: (active: boolean) => void;
+  /** Texto del botón para volver; por defecto, «Volver a la partida». */
+  readonly returnText?: string;
+  /** Nombre de la línea jugada; por defecto, «Tu jugada» (en el repaso puede ser del rival). */
+  readonly playedName?: string;
+  /** «Dame una pista» y «Pedir pista n de 3». Sin esta opción el panel no tiene pistas. */
   readonly onHint?: () => void;
+  /** Abre o cierra la vista de las pistas. */
+  readonly onHintsOpen?: (open: boolean) => void;
 }
 
 export interface CoachPanel {
@@ -52,14 +54,9 @@ export interface CoachPanel {
    * ve; con `busy`, la barra de «pensando».
    */
   showWaiting(label: string, spoken: string, text: string, busy: boolean): void;
-  /**
-   * La revisión es de tu jugada anterior (la máquina ya ha respondido): `note` es el texto de la nota,
-   * o `null` si es la última jugada. No toca la región viva, así que no vuelve a anunciar el veredicto.
-   */
-  setPrevious(note: string | null): void;
   /** Quita las casillas marcadas por «Ver en el tablero». */
   clearMarks(): void;
-  /** El botón de la mejor jugada dice «Volver a la partida» mientras se ve la posición de antes (CAL-394). */
+  /** El botón de la mejor jugada dice «Volver a la partida» mientras se ve la posición de antes. */
   setBestActive(active: boolean): void;
   /** Pinta el bloque de pistas (CAL-394). */
   setHints(view: HintsView): void;
@@ -92,19 +89,37 @@ function textWithSan(text: string, san: string | null): Node[] {
   return nodes;
 }
 
+/** Número de una pista en su casilla; el lector de pantalla oye «Pista 1 de 3». */
+export function hintNumber(number: number, total: number): HTMLElement {
+  const box = el("strong", "pistas__numero");
+  box.append(el("span", "solo-lector", "Pista "), String(number), el("span", "solo-lector", ` de ${total}`));
+  return box;
+}
+
 /** Texto de una pista ya pintada («Pista 1 de 3» + el texto), para saber si ha cambiado. */
 const hintItemText = (index: number, text: string | undefined): string => `Pista ${index + 1} de 3${text ?? ""}`;
 
-function evaluationRows(label: string, evaluation: EvaluationView): [HTMLElement, HTMLElement] {
-  const term = el("dt", undefined, label);
+/** La evaluación en ocho escaques: los blancos, lo que mandan las blancas. */
+function evaluationSquares(evaluation: EvaluationView): HTMLElement {
+  const row = el("span", "coach__escaques");
+  row.setAttribute("aria-hidden", "true");
+  const white = Math.round(evaluation.percent / 12.5);
+  for (let i = 0; i < 8; i++) row.append(el("i", i < white ? "" : "negra"));
+  return row;
+}
+
+function evaluationValue(evaluation: EvaluationView): Node[] {
+  return [el("span", "coach__valor", evaluation.value), document.createTextNode(evaluation.rest)];
+}
+
+function evaluationRow(label: string, evaluation: EvaluationView): HTMLElement {
+  const row = el("div");
   const detail = el("dd");
-  const bar = el("div", "coach__barra");
-  bar.setAttribute("aria-hidden", "true");
-  const fill = el("span");
-  fill.style.width = `${evaluation.percent}%`; // por CSSOM: la CSP bloquea el atributo en línea
-  bar.append(fill);
-  detail.append(el("span", evaluation.value.startsWith("Mate") ? "coach__valor coach__valor--frase" : "coach__valor", evaluation.value), document.createTextNode(evaluation.rest), bar);
-  return [term, detail];
+  const text = el("span");
+  text.append(...evaluationValue(evaluation));
+  detail.append(evaluationSquares(evaluation), text);
+  row.append(el("dt", undefined, label), detail);
+  return row;
 }
 
 /** Una línea de la lista: la marca de su flecha, su nombre y las jugadas. */
@@ -121,40 +136,33 @@ function lineItem(kind: "tuya" | "mejor", mark: string, name: string, moves: Nod
 }
 
 /**
- * «Líneas de Alfil Beta» (issue #87): la de tu jugada, con la respuesta clave subrayada
- * y nombrada para el lector de pantalla, y debajo la de la mejor jugada. Solo texto: sin controles.
+ * Las dos líneas, como sus flechas en el tablero: la de tu jugada, con la respuesta clave subrayada y nombrada
+ * para el lector de pantalla, y la de la mejor. Solo texto: sin controles.
  */
-function twoLines(view: ReportView, id: string, sub: "h3" | "h4"): HTMLElement {
-  const played = view.playedLine!;
-  const box = el("div", "coach__lineas");
-  const title = el(sub, "coach__sub", COACH_TEXT.linesTitle);
-  title.id = id;
+function twoLines(view: ReportView, playedName: string): HTMLElement {
   const list = el("ul", "lineas");
   list.setAttribute("role", "list"); // con list-style:none, Safari quita la semántica de lista
-  list.setAttribute("aria-labelledby", id);
+  list.setAttribute("aria-label", COACH_TEXT.linesTitle);
   const moves: Node[] = [];
-  played.moves.forEach((move, i) => {
+  if (view.playedLine === null) moves.push(document.createTextNode(glueNumbers(view.label)));
+  view.playedLine?.moves.forEach((move, i) => {
     if (i > 0) moves.push(document.createTextNode(" "));
-    if (i === played.key) {
+    if (i === view.playedLine!.key) {
       const key = el("span", "linea__clave", glueNumbers(move));
       key.append(el("span", "oculto", COACH_TEXT.keyReply));
       moves.push(key);
     } else moves.push(document.createTextNode(glueNumbers(move)));
   });
-  list.append(lineItem("tuya", MARK_PLAYED, COACH_TEXT.playedLineName, moves));
-  if (view.line !== "") list.append(lineItem("mejor", MARK_BEST, COACH_TEXT.bestLineName, [document.createTextNode(glueNumbers(view.line))]));
-  box.append(title, list, el("p", "linea__nota", COACH_TEXT.linesNote));
-  return box;
+  list.append(
+    lineItem("tuya", MARK_PLAYED, playedName, moves),
+    lineItem("mejor", MARK_BEST, COACH_TEXT.bestLineName, [document.createTextNode(glueNumbers(view.line === "" ? view.best! : view.line))]),
+  );
+  return list;
 }
 
-export function createCoachPanel(onMarks: (marks: readonly SquareMark[]) => void, options: CoachPanelOptions = {}): CoachPanel {
+export function createCoachPanel(onMarks: (marks: readonly SquareMark[]) => void, options: CoachPanelOptions): CoachPanel {
   const prefix = options.prefix ?? "coach";
-  const moveLine =
-    options.moveLine ??
-    ((label: string, previous: boolean): Node[] => [
-      document.createTextNode(previous ? COACH_TEXT.previousMove : COACH_TEXT.reviewedMove),
-      el("span", "coach__san", label),
-    ]);
+  const moveLine = options.moveLine ?? ((label: string): Node[] => [el("span", "oculto", COACH_TEXT.reviewedMove), document.createTextNode(label)]);
   const sub = options.subheading ?? "h3";
   const root = byId<HTMLElement>(prefix);
   const move = byId<HTMLElement>(`${prefix}-jugada`);
@@ -172,34 +180,28 @@ export function createCoachPanel(onMarks: (marks: readonly SquareMark[]) => void
           list: byId<HTMLOListElement>(`${prefix}-pistas-lista`),
           bar: byId<HTMLElement>(`${prefix}-pistas-barra`),
           button: byId<HTMLButtonElement>(`${prefix}-pistas-boton`),
+          open: byId<HTMLButtonElement>(`${prefix}-pista`),
+          back: byId<HTMLButtonElement>(`${prefix}-pistas-volver`),
+          title: byId<HTMLElement>(`${prefix}-pistas-titulo`),
         };
   if (hints !== null) {
     hints.button.addEventListener("click", () => {
       if (hints.button.getAttribute("aria-disabled") !== "true") options.onHint?.();
     });
+    hints.open.addEventListener("click", () => {
+      if (hints.open.getAttribute("aria-disabled") !== "true") options.onHintsOpen?.(true);
+    });
+    hints.back.addEventListener("click", () => options.onHintsOpen?.(false));
   }
   let active: number | null = null;
   let findings: readonly FindingView[] = [];
-  let bestBlock: HTMLElement | null = null;
-  let bestButton: HTMLButtonElement | null = null;
+  const bestButton = byId<HTMLButtonElement>(`${prefix}-mejor`);
   let bestSan = "";
   let bestActive = false;
 
-  // Etiqueta y nota de «jugada anterior»: solo existen en el coach de la partida.
-  const tag = document.getElementById(`${prefix}-etiqueta`);
-  const note = document.getElementById(`${prefix}-nota`);
-  let currentLabel = "";
-  let previousNote: string | null = null;
-
   const setMove = (label: string): void => {
-    currentLabel = label;
     move.hidden = label === "";
-    move.replaceChildren(...moveLine(label, previousNote !== null));
-    if (tag !== null) tag.hidden = label === "" || previousNote === null;
-    if (note !== null) {
-      note.hidden = label === "" || previousNote === null;
-      note.textContent = previousNote ?? "";
-    }
+    move.replaceChildren(...moveLine(label));
   };
 
   /** Deja la región viva vacía: lo que no es un veredicto no se anuncia. */
@@ -210,20 +212,23 @@ export function createCoachPanel(onMarks: (marks: readonly SquareMark[]) => void
   };
 
   const syncBest = (): void => {
-    if (bestBlock === null || bestButton === null) return;
-    bestBlock.classList.toggle("coach__alternativa--activa", bestActive);
-    const text = bestActive ? COACH_TEXT.returnToGame : COACH_TEXT.show;
-    bestButton.textContent = text;
-    bestButton.setAttribute("aria-label", `${text}: mejor jugada, ${bestSan}`);
+    bestButton.hidden = bestSan === "";
+    bestButton.textContent = bestActive ? (options.returnText ?? COACH_TEXT.returnToGame) : `${COACH_TEXT.bestButton}${bestSan}`;
   };
+  // El botón es fijo: al pulsarlo conserva el foco.
+  bestButton.addEventListener("click", () => {
+    bestActive = !bestActive;
+    syncBest();
+    options.onBest(bestActive);
+  });
 
   const reset = (): void => {
     active = null;
     findings = [];
-    if (bestActive) options.onBest?.(false);
+    if (bestActive) options.onBest(false);
     bestActive = false;
-    bestBlock = null;
-    bestButton = null;
+    bestSan = "";
+    syncBest();
     onMarks([]);
     side.replaceChildren();
     side.hidden = true;
@@ -251,18 +256,12 @@ export function createCoachPanel(onMarks: (marks: readonly SquareMark[]) => void
   });
 
   return {
-    setPrevious(text) {
-      previousNote = text;
-      setMove(currentLabel);
-    },
-
     showEmpty() {
       reset();
-      previousNote = null;
       root.removeAttribute("aria-busy");
       setMove("");
       clearVerdict();
-      summary.replaceChildren(emptyState(COACH_TEXT.emptyTitle, COACH_TEXT.emptyText, "coach__vacio-marca"));
+      summary.replaceChildren(el("p", "coach__frase", COACH_TEXT.emptyTitle), el("p", "coach__texto", COACH_TEXT.emptyText));
     },
 
     showReviewing(label) {
@@ -270,13 +269,9 @@ export function createCoachPanel(onMarks: (marks: readonly SquareMark[]) => void
       root.setAttribute("aria-busy", "true");
       setMove(label);
       clearVerdict();
-      const card = el("p", "coach__veredicto");
-      const text = el("span");
-      text.append(el("strong", undefined, COACH_TEXT.reviewingTitle), document.createTextNode(COACH_TEXT.reviewingText));
-      card.append(text);
-      const bar = el("div", "coach__barra-pensando");
+      const bar = el("div", "espera");
       bar.setAttribute("aria-hidden", "true");
-      summary.replaceChildren(card, bar, el("p", "coach__vacio", COACH_TEXT.reviewingHint));
+      summary.replaceChildren(el("p", "coach__frase", COACH_TEXT.reviewingTitle), el("p", "coach__texto", COACH_TEXT.reviewingText), bar);
     },
 
     showFailed(label) {
@@ -285,10 +280,8 @@ export function createCoachPanel(onMarks: (marks: readonly SquareMark[]) => void
       setMove(label);
       // El fallo sí se anuncia: es lo que sustituye al veredicto que no llega.
       verdict.className = "coach__veredicto";
-      const text = el("span");
-      text.append(el("strong", undefined, COACH_TEXT.failedTitle), document.createTextNode(COACH_TEXT.failedText));
-      verdict.replaceChildren(text);
-      summary.replaceChildren();
+      verdict.replaceChildren(el("span", "coach__frase", COACH_TEXT.failedTitle));
+      summary.replaceChildren(el("p", "coach__texto", COACH_TEXT.failedText));
     },
 
     showWaiting(label, spoken, text, busy) {
@@ -298,9 +291,9 @@ export function createCoachPanel(onMarks: (marks: readonly SquareMark[]) => void
       setMove(label);
       clearVerdict();
       verdict.append(el("span", "oculto", spoken));
-      const parts: Node[] = [el("p", "coach__vacio", text)];
+      const parts: Node[] = [el("p", "coach__texto", text)];
       if (busy) {
-        const bar = el("div", "coach__barra-pensando");
+        const bar = el("div", "espera");
         bar.setAttribute("aria-hidden", "true");
         parts.push(bar);
       }
@@ -312,60 +305,44 @@ export function createCoachPanel(onMarks: (marks: readonly SquareMark[]) => void
       root.removeAttribute("aria-busy");
       setMove(view.label);
       // Región viva: se reescribe su contenido, no se reemplaza el elemento.
-      verdict.className = `coach__veredicto${view.severity === "grave" ? " coach__veredicto--grave" : view.severity === "dudosa" ? " coach__veredicto--dudosa" : ""}`;
-      const icon = el("span");
-      icon.innerHTML = SEVERITY_ICON[view.severity]; // marcado fijo, sin datos
+      verdict.className = "coach__veredicto";
       const text = el("span");
       if (spoken !== "") text.append(el("span", "oculto", spoken));
-      text.append(el("strong", undefined, view.verdictTitle), document.createTextNode(view.verdictText));
-      verdict.replaceChildren(icon.firstElementChild!, text);
+      text.append(el("strong", undefined, view.verdictTitle));
+      if (view.why !== "" && view.best !== null) text.append(el("span", "oculto", ` ${view.verdictText}`));
+      verdict.replaceChildren(text);
 
+      // A la vista: una frase y cómo queda la partida. Lo demás, en el detalle de la mejor jugada.
       const parts: Node[] = [];
+      const detail = el("div", "coach__detalle");
+      const evaluation = el("div", "coach__eval coach__breve");
+      const now = el("div");
+      const value = el("span");
+      value.append(...evaluationValue(view.after));
+      now.append(evaluationSquares(view.after), value);
+      evaluation.append(now);
       if (view.best !== null) {
-        const block = el("div", "coach__alternativa");
-        const best = el("p", "coach__mejor");
-        best.append(document.createTextNode(COACH_TEXT.bestPrefix), el("span", "coach__san", view.best));
-        block.append(best);
+        const best = el("p", "coach__frase coach__mejor");
+        best.append(document.createTextNode(COACH_TEXT.bestPrefix), el("span", "coach__san", view.best), document.createTextNode("."));
         if (view.why !== "") {
           const why = el("p", "coach__porque");
-          why.append(el("strong", undefined, COACH_TEXT.whyPrefix), ...textWithSan(view.why, view.best?.replace(/[+#]$/, "") ?? null));
-          block.append(why);
-        }
-        if (view.playedLine !== null) block.append(twoLines(view, `${prefix}-lineas`, sub));
-        else if (view.line !== "") {
-          const line = el("p", "coach__linea");
-          line.append(document.createTextNode(COACH_TEXT.linePrefix), el("span", "coach__san", view.line));
-          block.append(line);
-        }
-        if (options.onBest !== undefined) {
-          const button = el("button", "boton");
-          button.type = "button";
-          button.addEventListener("click", () => {
-            bestActive = !bestActive;
-            syncBest(); // sin reconstruir: el botón conserva el foco
-            options.onBest?.(bestActive);
-          });
-          block.append(button);
-          bestButton = button;
-        }
-        bestBlock = block;
-        bestSan = view.best;
-        syncBest();
-        parts.push(block);
-      }
-      const block = el("div");
-      const list = el("dl", "coach__eval");
-      list.append(...evaluationRows("Antes", view.before), ...evaluationRows("Después", view.after));
-      block.append(el(sub, "coach__sub", "Evaluación"), list, el("p", "coach__leyenda", COACH_TEXT.legend));
-      parts.push(block);
+          why.append(el("span", "oculto", COACH_TEXT.whyPrefix), ...textWithSan(view.why, view.best.replace(/[+#]$/, "")));
+          parts.push(why);
+        } else parts.push(el("p", "coach__texto", view.verdictText));
+        parts.unshift(best);
+        detail.append(twoLines(view, options.playedName ?? COACH_TEXT.playedLineName));
+        const list = el("dl", "coach__eval");
+        list.append(evaluationRow("Antes", view.before), evaluationRow("Después", view.after));
+        detail.append(list);
+        parts.push(evaluation, detail);
+      } else parts.push(el("p", "coach__texto", view.verdictText), evaluation);
       summary.replaceChildren(...parts);
+      bestSan = view.best ?? "";
+      syncBest();
 
-      side.hidden = false;
       findings = view.findings;
-      if (findings.length === 0) {
-        side.replaceChildren(el("p", "coach__vacio", COACH_TEXT.noWarnings));
-        return;
-      }
+      side.hidden = findings.length === 0;
+      if (findings.length === 0) return;
       const ul = el("ul", "coach__avisos");
       ul.setAttribute("aria-label", "Avisos del coach");
       findings.forEach((finding, index) => {
@@ -395,6 +372,12 @@ export function createCoachPanel(onMarks: (marks: readonly SquareMark[]) => void
     setHints(view) {
       if (hints === null) return;
       hints.root.hidden = !view.visible;
+      hints.open.hidden = !view.visible;
+      hints.open.textContent = view.items.length > 0 ? COACH_TEXT.hintReopen : COACH_TEXT.hintOpen;
+      // Mientras piensa la máquina el botón sigue en su sitio, inactivo, para que el panel no salte.
+      if (view.button === null) hints.open.setAttribute("aria-disabled", "true");
+      else hints.open.removeAttribute("aria-disabled");
+      hints.title.textContent = view.items.length === 0 ? "Pista" : `Pista ${view.items.length} de 3`;
       hints.note.hidden = view.note === null;
       hints.note.textContent = view.note ?? "";
       hints.bar.hidden = !view.busy;
@@ -404,7 +387,7 @@ export function createCoachPanel(onMarks: (marks: readonly SquareMark[]) => void
       if (!same || view.items.length < current.length) hints.list.replaceChildren();
       for (let i = hints.list.children.length; i < view.items.length; i++) {
         const li = el("li");
-        li.append(el("strong", undefined, `Pista ${i + 1} de 3`), document.createTextNode(view.items[i]!));
+        li.append(hintNumber(i + 1, 3), document.createTextNode(view.items[i]!));
         hints.list.append(li);
       }
       hints.list.hidden = view.items.length === 0;

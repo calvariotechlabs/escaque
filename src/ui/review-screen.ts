@@ -5,7 +5,7 @@
 import type { Color } from "../core/index.js";
 import type { CoachReport, SquareMark, Verdict } from "../coach/index.js";
 import { createBoard, type Mark } from "./board.js";
-import { reportView, reviewKey, withCoachMarks } from "./coach.js";
+import { reportView, reviewKey, reviewPosition, withCoachMarks } from "./coach.js";
 import { createCoachPanel } from "./coach-panel.js";
 import type { Game } from "./game.js";
 import {
@@ -29,7 +29,6 @@ import {
   type ReviewMove,
 } from "./review.js";
 import { createCapturesView } from "./captures-view.js";
-import { bindScrollRegion } from "./scroll-region.js";
 import { PGN_TEXT } from "./pgn.js";
 import { createCoachClient } from "../worker/coach-client.js";
 import { EngineCancelledError } from "../worker/client.js";
@@ -107,14 +106,9 @@ function plyOf(target: EventTarget | null): number | null {
   return button === null ? null : Number(button.dataset["ply"]);
 }
 
-/** «Evaluación: +0,6 → +1,8»: solo las cifras van en mono; «Mate en 3» es una frase y va en Sans. */
+/** «Evaluación: +0,6, después +1,8». */
 function evaluationLine(evaluation: string): HTMLElement {
-  const line = el("span", "clave__eval", "Evaluación: ");
-  evaluation.split(" → ").forEach((part, index) => {
-    if (index > 0) line.append(document.createTextNode(" → "));
-    line.append(part.startsWith("Mate") ? document.createTextNode(part) : el("span", "clave__cifras", part));
-  });
-  return line;
+  return el("span", "clave__eval", `Evaluación: ${evaluation.replace(" → ", ", después ")}`);
 }
 
 export function createReviewScreen(options: ReviewScreenOptions): ReviewScreen {
@@ -144,10 +138,9 @@ export function createReviewScreen(options: ReviewScreenOptions): ReviewScreen {
   const minorList = byId<HTMLUListElement>("repaso-imprecisiones");
   const moveList = byId<HTMLOListElement>("repaso-lista");
   const announcer = byId<HTMLElement>("repaso-anuncio");
-  // Móvil apaisado: todo menos el tablero va en una región con scroll propio (patrón del coach).
-  bindScrollRegion(byId<HTMLElement>("repaso-panel"), "Repaso: pasos, curva, jugada seleccionada, errores clave y jugadas");
-
   let coachMarks: readonly SquareMark[] = [];
+  /** «Ver la mejor»: el tablero enseña la posición de antes con las dos flechas. */
+  let bestShown = false;
   const panel = createCoachPanel(
     (marks) => {
       coachMarks = marks;
@@ -157,8 +150,14 @@ export function createReviewScreen(options: ReviewScreenOptions): ReviewScreen {
       prefix: "rep-coach",
       subheading: "h4",
       moveLine: (label) => {
-        const [san = label, side = ""] = label.split(" · ");
-        return [el("span", "coach__san", san), document.createTextNode(` · ${side}`)];
+        const [san = label, side = ""] = label.split(", ");
+        return [document.createTextNode(san), el("span", "coach__bando", `, ${side}`)];
+      },
+      returnText: "Volver a la jugada",
+      playedName: "En la partida",
+      onBest: (active) => {
+        bestShown = active;
+        drawBoard();
       },
     },
   );
@@ -269,6 +268,18 @@ export function createReviewScreen(options: ReviewScreenOptions): ReviewScreen {
       board.setMarks(new Map());
       return;
     }
+    const report = bestShown ? reports.get(selected) : undefined;
+    const best = report === undefined ? null : reportView(report, move.label);
+    if (best !== null && best.bestArrow !== null) {
+      const before = reviewPosition(move.job);
+      board.setPosition(before.fen);
+      board.setMarks(before.lastMove === null ? new Map() : new Map<string, Mark[]>([[before.lastMove.from, ["last-move-from"]], [before.lastMove.to, ["last-move-to"]]]));
+      board.setArrows([{ ...best.bestArrow, kind: "mejor" }, { ...best.playedArrow, kind: "tuya" }]);
+      board.setGridLabel(`Tablero de ajedrez, posición antes de ${move.label}`);
+      return;
+    }
+    board.setArrows([]);
+    board.setGridLabel(null);
     board.setPosition(move.fenAfter);
     const base = new Map<string, Mark[]>([
       [move.from, ["last-move-from"]],
@@ -320,6 +331,7 @@ export function createReviewScreen(options: ReviewScreenOptions): ReviewScreen {
     const svg = document.createElementNS(SVG_NS, "svg");
     svg.setAttribute("class", "curva__svg");
     svg.setAttribute("viewBox", "0 0 640 200");
+    svg.setAttribute("preserveAspectRatio", "none");
     svg.setAttribute("aria-hidden", "true");
     svg.setAttribute("focusable", "false");
     svg.append(
@@ -380,7 +392,7 @@ export function createReviewScreen(options: ReviewScreenOptions): ReviewScreen {
     button.dataset["ply"] = String(item.ply);
     if (item.ply === selected) button.setAttribute("aria-current", "true");
     const text = el("span");
-    text.append(el("span", "clave__san", item.label), document.createTextNode(" · "), el("span", "clave__tit", item.title), document.createTextNode(` · ${item.side}`));
+    text.append(el("strong", undefined, `${item.label}. ${item.title}`), document.createTextNode(`, ${item.side}`));
     button.append(shape(item.marker, "lista"), text, evaluationLine(item.evaluation));
     li.append(button);
     return li;
@@ -405,9 +417,7 @@ export function createReviewScreen(options: ReviewScreenOptions): ReviewScreen {
       let row = rows.get(move.number);
       if (row === undefined) {
         row = el("li");
-        // display:contents en los li del diseño: se repite el rol para los lectores de pantalla.
-        row.setAttribute("role", "listitem");
-        row.append(el("span", "jugadas__n", `${move.number}.`));
+        row.append(el("span", "jugadas__n", String(move.number)));
         if (move.color === "b") {
           const gap = el("span", undefined, "…");
           gap.setAttribute("aria-hidden", "true");
@@ -419,8 +429,10 @@ export function createReviewScreen(options: ReviewScreenOptions): ReviewScreen {
       button.type = "button";
       button.dataset["ply"] = String(move.ply);
       const marker = listMarker(reports.get(move.ply));
-      if (marker !== null) button.append(shape(marker.marker, "lista"));
-      button.append(document.createTextNode(move.san));
+      const text = el("span");
+      if (marker !== null) text.append(shape(marker.marker, "lista"));
+      text.append(move.san);
+      button.append(text);
       button.setAttribute("aria-label", `${move.number}, ${SIDE[move.color]}: ${move.san}${marker === null ? "" : `, ${marker.text}`}`);
       if (move.ply === selected) button.setAttribute("aria-current", "true");
       row.append(button);
@@ -433,11 +445,12 @@ export function createReviewScreen(options: ReviewScreenOptions): ReviewScreen {
 
   /** Lleva la jugada seleccionada a la vista dentro de la lista, sin mover la página. */
   function scrollListToSelected(): void {
+    const box = moveList.parentElement!;
     const button = moveList.querySelector<HTMLElement>('[aria-current="true"]');
-    if (button === null || moveList.scrollHeight <= moveList.clientHeight) return;
-    const top = button.offsetTop - moveList.offsetTop;
-    if (top < moveList.scrollTop) moveList.scrollTop = top;
-    else if (top + button.offsetHeight > moveList.scrollTop + moveList.clientHeight) moveList.scrollTop = top + button.offsetHeight - moveList.clientHeight;
+    if (button === null || box.scrollHeight <= box.clientHeight) return;
+    const top = button.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
+    if (top < box.scrollTop) box.scrollTop = top;
+    else if (top + button.offsetHeight > box.scrollTop + box.clientHeight) box.scrollTop = top + button.offsetHeight - box.clientHeight;
   }
 
   function drawPanel(): void {
@@ -448,7 +461,7 @@ export function createReviewScreen(options: ReviewScreenOptions): ReviewScreen {
     const next = `${gameKey}|${selected}|${state}`;
     if (next === panelKey) return;
     panelKey = next;
-    const label = `${move.label} · ${SIDE[move.color]}`;
+    const label = `${move.label}, ${SIDE[move.color]}`;
     const spoken = spokenPrefix(move);
     if (report !== undefined) panel.showReport(reportView(report, label), spoken);
     else if (state === "revisando") panel.showWaiting(label, `${spoken}${REVIEW_TEXT.reviewing}`, REVIEW_TEXT.reviewingText, true);
@@ -486,6 +499,7 @@ export function createReviewScreen(options: ReviewScreenOptions): ReviewScreen {
     selected = ply;
     scrollPending = true;
     coachMarks = [];
+    bestShown = false;
     render();
     pump(); // si la nueva jugada no está revisada, pasa la primera
   }
@@ -517,13 +531,12 @@ export function createReviewScreen(options: ReviewScreenOptions): ReviewScreen {
   // ← → Inicio y Fin (aria-keyshortcuts) funcionan con el foco en cualquier parte de la pantalla del repaso, salvo en
   // campos de texto y listas desplegables, con un diálogo abierto o con una combinación de teclas (Alt, Ctrl, Cmd).
   const KEYS: Readonly<Record<string, string>> = { ArrowLeft: "anterior", ArrowRight: "siguiente", Home: "inicio", End: "final" };
-  const scrollPanel = byId<HTMLElement>("repaso-panel");
   document.addEventListener("keydown", (event) => {
     const action = KEYS[event.key];
     if (action === undefined || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (screen.hidden || document.querySelector("dialog[open]") !== null) return;
     const target = event.target as Element | null;
-    if (target?.closest("input, textarea, select, [contenteditable], summary, a") != null || target === scrollPanel) return; // el panel con scroll conserva Inicio y Fin para desplazarse
+    if (target?.closest("input, textarea, select, [contenteditable], summary, a") != null) return;
     event.preventDefault();
     step(action);
   });

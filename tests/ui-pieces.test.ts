@@ -1,7 +1,7 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import type { Color, PieceType } from "../src/core/index.js";
-import { GRADIENT_ID, PIECE_TYPES, pieceDefsSvg, pieceMarkup, pieceName } from "../src/ui/pieces.js";
+import { GRADIENT_ID, PIECE_TYPES, pieceDefsSvg, pieceIcon, pieceMarkup, pieceName } from "../src/ui/pieces.js";
 
 const COLORS: Color[] = ["w", "b"];
 
@@ -16,7 +16,7 @@ describe("piezas SVG", () => {
     for (const color of COLORS) {
       for (const type of PIECE_TYPES) {
         const svg = pieceMarkup(color, type);
-        assert.match(svg, /^<svg class="pieza pieza--[wb]" viewBox="0 0 45 45" aria-hidden="true" focusable="false">/);
+        assert.match(svg, /^<svg class="pieza pieza--[wb]" viewBox="0 0 80 80" aria-hidden="true" focusable="false">/);
         assert.ok(svg.includes(`fill="url(#${GRADIENT_ID[color]})"`), `${color}${type}`);
         assert.ok(svg.endsWith("</svg>"));
       }
@@ -33,6 +33,12 @@ describe("piezas SVG", () => {
     const defs = pieceDefsSvg();
     for (const color of COLORS) assert.ok(defs.includes(`id="${GRADIENT_ID[color]}"`));
     assert.ok(!/stop-color|#[0-9a-f]{3,8}/i.test(defs), "los colores salen de los tokens");
+  });
+
+  test("fuera del tablero, una pieza puede ir como icono: sin degradado y en el color del texto", () => {
+    const icon = pieceIcon("b");
+    assert.match(icon, /^<svg class="icono-pieza" viewBox="0 0 80 80" aria-hidden="true" focusable="false"><g fill="currentColor">/);
+    assert.ok(!icon.includes("url("));
   });
 
   test("los nombres en español llevan el género correcto", () => {

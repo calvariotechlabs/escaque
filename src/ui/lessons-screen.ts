@@ -2,7 +2,8 @@
 // Los datos y la validación son de `src/lessons`; aquí solo se pinta, se lleva el progreso
 // (guardado en el dispositivo) y se conecta el tablero. Todo el texto se escribe con
 // textContent o atributos, nunca como HTML.
-import { celebrate, prefersReducedMotion, sealSvg } from "./brand.js";
+import type { PieceType } from "../core/index.js";
+import { celebrate, prefersReducedMotion } from "./brand.js";
 import type { Lesson, LessonGroup } from "../lessons/types.js";
 import { attachBoardInput } from "./board-input.js";
 import { createBoard, type BoardView, type Mark } from "./board.js";
@@ -11,10 +12,11 @@ import { LessonSession, type CheckLessonMove, type Feedback } from "./lesson-ses
 import { completeLesson, completedCount, loadProgress, openLesson, saveProgress, stateOf, type LessonProgress, type LessonState } from "./lessons-progress.js";
 import * as text from "./lessons-text.js";
 import { ENGINE_NAME, moveAnnouncement, statusMessage } from "./notation.js";
+import { hintNumber } from "./coach-panel.js";
+import { pieceIcon } from "./pieces.js";
 import type { PromotionDialog } from "./promotion.js";
 import { lessonHash, LESSONS_HASH, PLAY_HASH } from "./routes.js";
 import type { KeyValueStore } from "./save.js";
-import { COMPACT_LANDSCAPE, onCompactLandscapeChange } from "./scroll-region.js";
 
 export interface LessonsDeps {
   readonly lessons: readonly Lesson[];
@@ -46,69 +48,37 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, c
   return node;
 }
 
-// --- Iconos (del diseño): el estado se ve por la forma, no solo por el color ---
-
-type IconKind = "vacio" | "medio" | "marca" | "cruz" | "siguiente";
-
-const SVG_NS = "http://www.w3.org/2000/svg";
-
-function svgPath(d: string, fill: boolean): SVGPathElement {
-  const path = document.createElementNS(SVG_NS, "path");
-  path.setAttribute("d", d);
-  if (fill) path.setAttribute("fill", "currentColor");
-  else {
-    path.setAttribute("fill", "none");
-    path.setAttribute("stroke", "currentColor");
-    path.setAttribute("stroke-width", "1.8");
-    path.setAttribute("stroke-linecap", "round");
-    path.setAttribute("stroke-linejoin", "round");
-  }
-  return path;
-}
-
-function icon(kind: IconKind): SVGSVGElement {
-  const svg = document.createElementNS(SVG_NS, "svg");
-  svg.setAttribute("viewBox", "0 0 20 20");
-  svg.setAttribute("aria-hidden", "true");
-  svg.setAttribute("focusable", "false");
-  const circle = document.createElementNS(SVG_NS, "circle");
-  circle.setAttribute("cx", "10");
-  circle.setAttribute("cy", "10");
-  circle.setAttribute("r", "8");
-  circle.setAttribute("fill", "none");
-  circle.setAttribute("stroke", "currentColor");
-  circle.setAttribute("stroke-width", "1.8");
-  svg.append(circle);
-  if (kind === "medio") svg.append(svgPath("M10 2a8 8 0 0 1 0 16z", true));
-  if (kind === "marca") svg.append(svgPath("M6 10.5l2.8 2.8L14 7.5", false));
-  if (kind === "cruz") svg.append(svgPath("M7 7l6 6M13 7l-6 6", false));
-  if (kind === "siguiente") svg.append(svgPath("M7.5 10h5M10.5 7.5l2.5 2.5-2.5 2.5", false));
-  return svg;
-}
-
-const STATE_ICON: Readonly<Record<LessonState, IconKind>> = { "sin-empezar": "vacio", "en-curso": "medio", completada: "marca" };
+/** Pieza que ilustra cada lección en la lista; las que no están llevan un peón. */
+const LESSON_PIECE: Readonly<Record<string, PieceType>> = {
+  "el-tablero": "r",
+  "la-torre": "r",
+  "el-alfil": "b",
+  "la-dama": "q",
+  "el-caballo": "n",
+  "el-peon": "p",
+  "el-rey": "k",
+  "el-jaque": "k",
+  "el-jaque-mate": "k",
+  enroque: "k",
+  "captura-al-paso": "p",
+  "corona-sin-ahogar": "q",
+  "mate-del-pasillo": "r",
+  horquilla: "n",
+  "mate-de-la-escalera": "r",
+};
 
 // --- Progreso ------------------------------------------------------------------
 
-/** Progreso de un grupo: un segmento por lección. */
-function renderProgress(box: HTMLElement, lessons: readonly Lesson[], progress: LessonProgress, open: string | null, legend: boolean): void {
-  const done = completedCount(progress, lessons.map((l) => l.id));
-  const sentence = text.progressSentence(done, lessons.length);
-  const label = el("p", "progreso__texto");
-  label.append(el("strong", undefined, sentence.count), ` ${sentence.rest}`);
-  const bar = el("div", "progreso__barra");
-  bar.setAttribute("aria-hidden", "true");
-  // CSSOM, no un atributo style: la CSP no deja estilos en línea.
-  bar.style.setProperty("--n", String(lessons.length));
-  for (const lesson of lessons) {
-    const completed = progress.done.has(lesson.id);
-    const seg = el("span", "progreso__seg");
-    if (completed) seg.classList.add("progreso__seg--hecho");
-    else if (lesson.id === open) seg.classList.add("progreso__seg--actual");
-    bar.append(seg);
-  }
-  box.replaceChildren(label, bar);
-  if (legend) box.append(el("p", "progreso__leyenda", text.PROGRESS_LEGEND));
+/** Progreso de un grupo: «1 de 9 completadas» y un escaque por lección (lleno, completada; borde grueso, la abierta). */
+function progressLine(lessons: readonly Lesson[], progress: LessonProgress): HTMLElement {
+  const box = el("div", "progreso");
+  const label = el("p");
+  label.append(el("strong", undefined, `${completedCount(progress, lessons.map((l) => l.id))} de ${lessons.length}`), " completadas");
+  const squares = el("div", "progreso__escaques");
+  squares.setAttribute("aria-hidden", "true");
+  for (const lesson of lessons) squares.append(el("i", progress.done.has(lesson.id) ? "hecha" : lesson.id === progress.current ? "abierta" : ""));
+  box.append(label, squares);
+  return box;
 }
 
 const GROUPS: readonly LessonGroup[] = ["primeros-pasos", "tacticas"];
@@ -127,33 +97,20 @@ export function createLessonsScreen(deps: LessonsDeps): LessonsScreen {
   const lessonScreen = byId<HTMLElement>("pantalla-leccion");
   const position = byId<HTMLElement>("leccion-posicion");
   const title = byId<HTMLElement>("leccion-titulo");
-  const lessonProgress = byId<HTMLElement>("leccion-progreso");
   const goal = byId<HTMLElement>("leccion-objetivo");
   const howBox = byId<HTMLElement>("leccion-como");
   const howText = byId<HTMLElement>("leccion-como-texto");
   const counter = byId<HTMLElement>("leccion-contador");
-  const helpBox = byId<HTMLElement>("leccion-ayuda");
   const helpStatus = byId<HTMLElement>("leccion-ayuda-estado");
   const helpButton = byId<HTMLButtonElement>("leccion-ver-casillas");
-  const legendGoal = byId<HTMLElement>("leccion-leyenda-meta");
-  const turnDot = byId<HTMLElement>("leccion-turno");
   const turnText = byId<HTMLElement>("leccion-estado-texto");
   const boardBox = byId<HTMLElement>("leccion-tablero");
   const feedback = byId<HTMLElement>("leccion-retro");
   const hintList = byId<HTMLOListElement>("leccion-pistas");
-  const noHints = byId<HTMLElement>("leccion-sin-pistas");
+  const hintBox = byId<HTMLElement>("leccion-zona-pistas");
   const hintButton = byId<HTMLButtonElement>("leccion-pedir-pista");
   const restartButton = byId<HTMLButtonElement>("leccion-reiniciar");
   const announcer = byId<HTMLElement>("leccion-anuncio");
-
-  // En móvil apaisado la columna derecha no cabe entera: «Cómo se mueve» pasa a la región con scroll,
-  // tras la retroalimentación; en el resto, va tras el objetivo (CAL-403: el tablero va primero y esta tarjeta, debajo).
-  const placeHowItMoves = (compact: boolean): void => {
-    if (compact) feedback.after(howBox);
-    else counter.after(howBox);
-  };
-  placeHowItMoves(window.matchMedia(COMPACT_LANDSCAPE).matches);
-  onCompactLandscapeChange(placeHowItMoves);
 
   let view: BoardView | null = null;
   let session: LessonSession | null = null;
@@ -178,37 +135,29 @@ export function createLessonsScreen(deps: LessonsDeps): LessonsScreen {
     link.href = lessonHash(lesson.id);
     if (state === "completada") link.classList.add("leccion--hecha");
     if (state === "en-curso") link.classList.add("leccion--curso");
-    const num = el("span", "leccion__num", String(lesson.number));
-    num.setAttribute("aria-hidden", "true");
     const heading = el("span", "leccion__titulo");
     heading.append(el("span", "oculto", text.groupLessonLabel(lesson.group, lesson.number)), lesson.title);
-    const status = el("span", "leccion__estado");
-    status.append(icon(STATE_ICON[state]), text.stateLabel(state, progress.done.get(lesson.id) ?? 0, progress.helped.has(lesson.id)));
-    const body = el("span", "leccion__cuerpo");
-    body.append(heading, el("span", "leccion__resumen", lesson.summary), el("span", "leccion__meta", text.movesLabel(lesson.steps.length)), status);
-    link.append(num, body);
+    const piece = el("span", "leccion__pieza");
+    piece.innerHTML = pieceIcon(LESSON_PIECE[lesson.id] ?? "p"); // marcado fijo, sin datos
+    const status = el("strong", "leccion__estado", text.stateLabel(state, progress.done.get(lesson.id) ?? 0, progress.helped.has(lesson.id)));
+    link.append(heading, piece, el("span", "leccion__resumen", lesson.summary), el("span", "leccion__meta", text.movesLabel(lesson.steps.length)), status);
     const item = el("li");
     item.append(link);
     return item;
   }
 
-  /** Un grupo de la lista: título, descripción, su progreso y sus lecciones. La leyenda del progreso va solo en el primero. */
-  function groupSection(group: LessonGroup, first: boolean): HTMLElement {
+  /** Un grupo de la lista: título, descripción, su progreso y sus lecciones. */
+  function groupSection(group: LessonGroup): HTMLElement {
     const members = groupOf(group);
-    const section = el("section", "grupo");
+    const section = el("section", "bloque-lecciones");
     const headingId = `grupo-${group}`;
     section.setAttribute("aria-labelledby", headingId);
-    const head = el("div", "grupo__cab");
-    const txt = el("div", "grupo__txt");
-    const h = el("h3", "grupo__titulo", text.GROUP_TITLE[group]);
+    const head = el("div", "bloque-lecciones__cab");
+    const h = el("h3", "titulo", text.GROUP_TITLE[group]);
     h.id = headingId;
-    txt.append(h, el("p", "grupo__desc", text.groupDescription(group, members.length)));
-    const box = el("div", "grupo__progreso");
-    const progressBox = el("div", "progreso");
-    renderProgress(progressBox, members, progress, progress.current, first);
-    box.append(progressBox);
-    head.append(txt, box);
+    head.append(h, progressLine(members, progress));
     const list = el("ol", "lecciones");
+    list.setAttribute("role", "list");
     list.setAttribute("aria-label", text.groupListLabel(group));
     list.append(...members.map(card));
     section.append(head, list);
@@ -218,7 +167,7 @@ export function createLessonsScreen(deps: LessonsDeps): LessonsScreen {
   function renderList(): void {
     listIntro.textContent = text.LIST_INTRO;
     const present = GROUPS.filter((g) => groupOf(g).length > 0);
-    groupsBox.replaceChildren(...present.map((g, i) => groupSection(g, i === 0)));
+    groupsBox.replaceChildren(...present.map(groupSection));
   }
 
   // --- Una lección ----------------------------------------------------------------
@@ -292,9 +241,7 @@ export function createLessonsScreen(deps: LessonsDeps): LessonsScreen {
     drawnGame = game;
     view.setMarks(marks());
     syncTabIndex();
-    turnDot.className = `estado__turno estado__turno--${game.turn}`;
     turnText.textContent = statusMessage(game.status, game.turn, game.inCheck);
-    turnDot.parentElement?.classList.toggle("estado--jaque", game.inCheck && game.status.kind === "ongoing");
     renderHintControls();
     renderHelp();
     renderCounter();
@@ -302,8 +249,8 @@ export function createLessonsScreen(deps: LessonsDeps): LessonsScreen {
 
   function renderHelp(): void {
     const s = session!;
-    helpBox.hidden = s.lesson.helpPiece === undefined;
-    helpButton.setAttribute("aria-pressed", String(s.helpOn));
+    helpButton.hidden = s.lesson.helpPiece === undefined;
+    helpButton.textContent = s.helpOn ? text.HIDE_SQUARES : text.SHOW_SQUARES;
     helpButton.disabled = s.solved;
   }
 
@@ -312,18 +259,10 @@ export function createLessonsScreen(deps: LessonsDeps): LessonsScreen {
     const noun = s.lesson.counter;
     counter.hidden = noun === undefined;
     if (noun === undefined) return;
-    const total = s.totalSteps;
-    const dots = el("span", "contador__puntos");
-    dots.setAttribute("aria-hidden", "true");
-    for (let i = 0; i < total; i++) dots.append(el("span", i < s.captures ? "contador__punto contador__punto--hecho" : "contador__punto"));
-    const sentence = text.counterSentence(s.captures, total, noun);
-    const words = el("span");
-    words.append(el("strong", undefined, sentence.count));
-    if (sentence.rest !== "") words.append(` ${sentence.rest}`);
-    counter.replaceChildren(dots, words);
+    counter.textContent = text.counterText(s.captures, s.totalSteps);
   }
 
-  /** Texto de la ayuda bajo el tablero (región de estado): las casillas marcadas, o nada si está apagada. */
+  /** Texto de la ayuda (región de estado): las casillas marcadas, o nada si está apagada. */
   function updateHelpStatus(): void {
     const s = session!;
     helpStatus.textContent = s.helpOn ? text.helpAnnouncement(s.helpTargets(), s.goalSquare()) : "";
@@ -333,15 +272,13 @@ export function createLessonsScreen(deps: LessonsDeps): LessonsScreen {
     const s = session!;
     hintButton.textContent = text.hintButtonLabel(s.hintsShown, s.lesson.hints.length);
     hintButton.disabled = !s.canAskHint;
-    noHints.hidden = s.hintsShown > 0;
-    hintList.hidden = s.hintsShown === 0;
+    hintBox.hidden = s.hintsShown === 0;
   }
 
   function lessonHeader(lesson: Lesson): void {
     const members = groupOf(lesson.group);
     position.textContent = text.groupLessonPosition(lesson.group, lesson.number, members.length);
     title.textContent = lesson.title;
-    renderProgress(lessonProgress, members, progress, lesson.id, false);
   }
 
   /** Interacción nueva sobre la partida de la sesión (al empezar y tras un paso sin respuesta, que rehace la partida). */
@@ -365,7 +302,7 @@ export function createLessonsScreen(deps: LessonsDeps): LessonsScreen {
     goal.textContent = lesson.goal;
     howBox.hidden = lesson.howItMoves === undefined;
     howText.textContent = lesson.howItMoves ?? "";
-    legendGoal.hidden = !lesson.steps.some((step) => step.kind === "reach" && step.marked);
+    lessonScreen.classList.remove("leccion-pagina--superada");
     helpStatus.textContent = "";
     lessonHeader(lesson);
     render();
@@ -374,30 +311,30 @@ export function createLessonsScreen(deps: LessonsDeps): LessonsScreen {
   function addHint(number: number, body: string): void {
     const total = session!.lesson.hints.length;
     const item = el("li");
-    item.append(el("strong", undefined, text.hintTitle(number, total)), body);
+    item.append(hintNumber(number, total), body);
     hintList.append(item);
   }
 
-  function retroBox(kind: IconKind, failed: boolean, heading: string): { box: HTMLElement; add(node: HTMLElement): void } {
+  function retroBox(failed: boolean, heading: string, ...lines: string[]): HTMLElement {
     const box = el("section", failed ? "retro retro--fallo" : "retro");
-    const h = el("h3", "retro__titulo");
-    h.append(icon(kind), heading);
-    box.append(h);
-    return { box, add: (node) => box.append(node) };
+    box.append(el("h3", "subtitulo", heading), ...lines.map((line) => el("p", undefined, line)));
+    return box;
   }
 
-  /** Lección (o bloque) superada: el sello del logro con su antetítulo, y la celebración discreta. */
-  function solvedBox(kicker: string, heading: string): { box: HTMLElement; add(node: HTMLElement): void; seal: HTMLElement } {
-    const box = el("section", "retro retro--logro");
-    const head = el("div", "retro__cab");
-    const seal = el("span", "sello sello--leccion");
-    seal.setAttribute("aria-hidden", "true");
-    seal.append(sealSvg("logro"));
-    const titles = el("span", "retro__titulos");
-    titles.append(el("span", "retro__antetitulo", kicker), el("h3", "retro__titulo", heading));
-    head.append(seal, titles);
-    box.append(head);
-    return { box, add: (node) => box.append(node), seal };
+  /** Lección (o bloque) superada: ocupa el sitio del objetivo y de los botones de la lección. */
+  function showSolvedBox(kicker: string, heading: string, lines: readonly string[], members: readonly Lesson[], actions: readonly HTMLElement[]): void {
+    const banner = el("div", "superada__texto");
+    const confetti = el("span", "confeti");
+    confetti.setAttribute("aria-hidden", "true");
+    banner.append(el("p", "superada__antetitulo", kicker), el("h3", "titular", heading), ...lines.map((line) => el("p", undefined, line)), confetti);
+    const row = el("div", "superada__acciones");
+    row.append(...actions);
+    feedback.replaceChildren(banner, progressLine(members, progress), row);
+    lessonScreen.classList.add("leccion-pagina--superada");
+    render();
+    celebrate(confetti, prefersReducedMotion());
+    actions[0]!.focus({ preventScroll: true });
+    banner.scrollIntoView({ block: "nearest" });
   }
 
   /** La siguiente lección sin completar de su mismo grupo, dando la vuelta; `null` si el grupo está completo. */
@@ -411,16 +348,16 @@ export function createLessonsScreen(deps: LessonsDeps): LessonsScreen {
     return null;
   }
 
-  function actionLink(label: string, href: string, primary: boolean): HTMLAnchorElement {
-    const a = el("a", primary ? "boton boton--principal boton--enlace" : "boton boton--enlace", label);
+  function actionLink(label: string, href: string, variant: string): HTMLAnchorElement {
+    const a = el("a", `bloque bloque--${variant}`, label);
     a.href = href;
     return a;
   }
 
-  function actionButton(label: string, primary: boolean, onClick: () => void): HTMLButtonElement {
-    const b = el("button", primary ? "boton boton--principal" : "boton", label);
+  function repeatButton(): HTMLButtonElement {
+    const b = el("button", "bloque bloque--fuerte", text.REPEAT_LESSON);
     b.type = "button";
-    b.addEventListener("click", onClick);
+    b.addEventListener("click", () => restart(true));
     return b;
   }
 
@@ -430,56 +367,27 @@ export function createLessonsScreen(deps: LessonsDeps): LessonsScreen {
     const lesson = s.lesson;
     const members = groupOf(lesson.group);
     persist(completeLesson(progress, lesson.id, hints, helped));
-    renderProgress(lessonProgress, members, progress, lesson.id, false);
     const next = nextLesson(lesson);
     const groupDone = completedCount(progress, members.map((l) => l.id)) === members.length;
     const usedSentence = lesson.helpPiece === undefined ? text.hintsUsed(hints) : text.helpUsedSentence(hints, helped);
-    let focusTarget: HTMLElement;
-    let celebration: HTMLElement;
+    const all = actionLink(text.ALL_LESSONS, LESSONS_HASH, "panel");
     if (groupDone && lesson.group === "primeros-pasos") {
       // Final del bloque de iniciación: de aquí se pasa a las tácticas o a jugar.
-      const { box, add, seal } = solvedBox(text.BLOCK_DONE_KICKER, text.BLOCK_DONE_TITLE);
-      celebration = seal;
-      add(el("p", "retro__texto", text.BLOCK_DONE_TEXT));
-      add(el("p", "retro__meta", text.blockDoneMeta(members.length)));
-      const actions = el("div", "retro__acciones");
       const tactics = groupOf("tacticas");
-      const firstTactic = tactics.find((l) => !progress.done.has(l.id)) ?? tactics[0];
-      const primary = firstTactic === undefined ? actionLink(text.PLAY_GAME, PLAY_HASH, true) : actionLink(text.START_TACTICS, lessonHash(firstTactic.id), true);
-      actions.append(primary);
-      if (firstTactic !== undefined) actions.append(actionLink(text.PLAY_GAME, PLAY_HASH, false));
-      actions.append(actionLink(text.ALL_LESSONS, LESSONS_HASH, false));
-      add(actions);
-      feedback.replaceChildren(box);
-      focusTarget = primary;
+      const first = tactics.find((l) => !progress.done.has(l.id)) ?? tactics[0];
+      const actions = first === undefined ? [actionLink(text.PLAY_GAME, PLAY_HASH, "acento")] : [actionLink(text.START_TACTICS, lessonHash(first.id), "acento"), actionLink(text.PLAY_GAME, PLAY_HASH, "fuerte")];
+      showSolvedBox(text.BLOCK_DONE_KICKER, text.BLOCK_DONE_TITLE, [text.BLOCK_DONE_TEXT], members, [...actions, all]);
     } else if (groupDone) {
-      const { box, add, seal } = solvedBox(text.BLOCK_DONE_KICKER, text.ALL_DONE_TITLE(members.length));
-      celebration = seal;
-      add(el("p", "retro__texto", `${text.CORRECT} ${lesson.success}`));
-      add(el("p", "retro__texto", text.ALL_DONE_TEXT));
-      add(el("p", "retro__meta", usedSentence));
-      const actions = el("div", "retro__acciones");
-      const play = actionLink(text.PLAY_ENGINE, PLAY_HASH, true);
-      actions.append(play, actionButton(text.REPEAT_LESSON, false, () => restart(true)), actionLink(text.ALL_LESSONS, LESSONS_HASH, false));
-      add(actions);
-      feedback.replaceChildren(box);
-      focusTarget = play;
+      showSolvedBox(text.BLOCK_DONE_KICKER, text.ALL_DONE_TITLE(members.length), [`${text.CORRECT} ${lesson.success}`, `${text.ALL_DONE_TEXT} ${usedSentence}`], members, [
+        actionLink(text.PLAY_ENGINE, PLAY_HASH, "acento"),
+        repeatButton(),
+        all,
+      ]);
     } else {
-      const { box, add, seal } = solvedBox(text.LESSON_DONE_KICKER, text.CORRECT);
-      celebration = seal;
-      add(el("p", "retro__texto", lesson.success));
-      add(el("p", "retro__meta", usedSentence));
-      const actions = el("div", "retro__acciones");
-      const nextAction = next === null ? actionLink(text.ALL_LESSONS, LESSONS_HASH, true) : actionLink(text.nextLessonLabel(next.title), lessonHash(next.id), true);
-      actions.append(nextAction, actionButton(text.REPEAT_LESSON, false, () => restart(true)));
-      if (next !== null) actions.append(actionLink(text.ALL_LESSONS, LESSONS_HASH, false));
-      add(actions);
-      feedback.replaceChildren(box);
-      focusTarget = nextAction;
+      const forward = next === null ? [] : [actionLink(text.nextLessonLabel(next.title), lessonHash(next.id), "acento")];
+      const actions = forward.length === 0 ? [actionLink(text.ALL_LESSONS, LESSONS_HASH, "acento"), repeatButton()] : [...forward, repeatButton(), all];
+      showSolvedBox(`${text.LESSON_DONE_KICKER}: ${lesson.title}`, text.CORRECT, [`${lesson.success} ${usedSentence}`], members, actions);
     }
-    render();
-    celebrate(celebration, prefersReducedMotion());
-    focusTarget.focus();
   }
 
   function showFeedback(result: Feedback, from: string): void {
@@ -491,23 +399,16 @@ export function createLessonsScreen(deps: LessonsDeps): LessonsScreen {
       case "sigue": {
         // El rival no mueve: la partida se ha rehecho con el turno del alumno.
         bindInteraction(ui!.focus);
-        const { box, add } = retroBox("siguiente", false, text.intermediateTitle(result.step, s.totalSteps));
-        add(el("p", "retro__texto", text.NO_REPLY));
-        feedback.replaceChildren(box);
+        feedback.replaceChildren(retroBox(false, text.intermediateTitle(result.step, s.totalSteps), text.NO_REPLY));
         if (s.helpOn) updateHelpStatus();
         break;
       }
       case "paso": {
-        const { box, add } = retroBox("siguiente", false, text.intermediateTitle(result.step, s.totalSteps));
-        add(el("p", "retro__texto", text.rivalReply(ENGINE_NAME, result.reply.san)));
-        feedback.replaceChildren(box);
+        feedback.replaceChildren(retroBox(false, text.intermediateTitle(result.step, s.totalSteps), text.rivalReply(ENGINE_NAME, result.reply.san)));
         break;
       }
       case "fallo": {
-        const { box, add } = retroBox("cruz", true, text.INCORRECT);
-        add(el("p", "retro__texto", result.reason));
-        add(el("p", "retro__meta", text.attemptLabel(result.attempt)));
-        feedback.replaceChildren(box);
+        feedback.replaceChildren(retroBox(true, text.INCORRECT, result.reason, text.attemptLabel(result.attempt)));
         ui!.focus = from;
         break;
       }

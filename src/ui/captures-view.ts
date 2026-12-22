@@ -1,8 +1,7 @@
-// Panel «Capturas» en el DOM: pinta `capturesMarkup` y, en móvil apaisado, lo cambia de sitio.
+// Panel «Capturas» en el DOM: pinta `capturesMarkup`.
 import type { Color } from "../core/index.js";
 import { captureSummary, capturesMarkup } from "./captures.js";
 import type { PlayedMove } from "./notation.js";
-import { COMPACT_LANDSCAPE, onCompactLandscapeChange } from "./scroll-region.js";
 
 export interface CapturesView {
   /** Pinta las capturas de estas jugadas; `bottom` es el bando que está abajo en el tablero. */
@@ -20,14 +19,4 @@ export function createCapturesView(content: HTMLElement): CapturesView {
       content.innerHTML = html;
     },
   };
-}
-
-/** En móvil apaisado no hay hueco bajo el tablero: el panel pasa al principio de la región con scroll. */
-export function placeCapturesInLandscape(section: HTMLElement, home: HTMLElement, landscapeAfter: () => void): void {
-  const place = (compact: boolean): void => {
-    if (compact) landscapeAfter();
-    else home.append(section);
-  };
-  place(window.matchMedia(COMPACT_LANDSCAPE).matches);
-  onCompactLandscapeChange(place);
 }
