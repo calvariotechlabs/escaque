@@ -57,6 +57,12 @@ describe("fallos que destapó el barrido", () => {
     assert.equal(report.summary, "Ab4 deja el caballo sin protección.");
   });
 
+  it("sí avisa si con la recomendada la pieza también cuelga pero da igual, porque se gana", () => {
+    // Dh6 da mate en 2: que las negras puedan tomar el caballo no importa. Con De1 se pierde sin más.
+    const report = coherent({ fen: "1r4k1/5p1p/5Pp1/1p6/N7/8/3Q1PPP/6K1 w - - 0 1" }, "d2e1");
+    assert.deepEqual(report.findings.map((f) => f.kind === "pieza-colgando" && f.square), ["a4"], texts(report));
+  });
+
   it("un mate encontrado antes de tiempo vale aunque su búsqueda acabe a menos profundidad", () => {
     const report = coherent({ fen: "4k3/4p3/4P1P1/4N2R/5K2/8/8/R2q4 b - - 1 60" }, "d1g4");
     assert.equal(report.summary, "Dg4+ permite mate en 3.");

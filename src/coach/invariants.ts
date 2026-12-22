@@ -182,9 +182,13 @@ function checkFindings(report: CoachReport, position: Position, out: string[]): 
     if (target?.type !== finding.piece || target.color !== owner) out.push(`el aviso habla de una pieza que no está en ${finding.square}`);
     if (position.moveFromUci(finding.capture.uci) === null) out.push(`el aviso propone una captura ilegal (${finding.capture.uci})`);
     if (hanging) position.unmakeMove();
-    // Si con la jugada recomendada el rival captura lo mismo, eso no es lo que hace mala a la jugada hecha.
+    // Si con la jugada recomendada el rival captura lo mismo (y no hay mate), eso no es lo que hace mala a la jugada hecha.
     const stayed = finding.square !== report.move.uci.slice(2, 4) && finding.square !== report.best.uci.slice(0, 2);
-    if (hanging && stayed && report.alternative !== null && report.lines.best[1] === finding.capture.uci && gainAfter(position, report.best.uci, finding.square) >= finding.gain) {
+    const shared =
+      report.lines.best[1] === finding.capture.uci &&
+      report.before.mate?.winner !== report.color &&
+      gainAfter(position, report.best.uci, finding.square) >= finding.gain;
+    if (hanging && stayed && report.alternative !== null && shared) {
       out.push(`avisa de la pieza de ${finding.square} y con ${report.alternative.san} el rival también la captura`);
     }
     // La pieza que cuelga no puede ser la que la jugada hecha «pone a salvo».

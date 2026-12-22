@@ -483,10 +483,11 @@ export function analyzeMove(game: CoachGame, move: string, options: AnalyzeOptio
     };
     // Si con la mejor jugada el rival captura la misma pieza igual de bien, perderla no es
     // culpa de la jugada hecha (issue #108): avisar de ella la explicaría mal. Si la mejor la
-    // defiende y la captura pasa a ser un cambio, sí lo es.
+    // defiende y la captura pasa a ser un cambio, o la mejor lleva al mate y perderla ya no importa,
+    // sí lo es.
     const alsoWithBest = (captureUci: string, gain: number): boolean => {
       const target = captureUci.slice(2, 4);
-      if (isBest || target === moveInfo.uci.slice(2, 4) || target === bestUci.slice(0, 2) || target === bestUci.slice(2, 4)) return false;
+      if (isBest || beforeScore > MATE_BOUND || target === moveInfo.uci.slice(2, 4) || target === bestUci.slice(0, 2) || target === bestUci.slice(2, 4)) return false;
       position.makeMove(position.moveFromUci(bestUci)!);
       try {
         const capture = position.moveFromUci(captureUci);
@@ -504,7 +505,9 @@ export function analyzeMove(game: CoachGame, move: string, options: AnalyzeOptio
     if (mates.length === 0) {
       const candidates = captures.filter((c) => c.capture.uci !== moveInfo.uci && c.gain > playedBalance);
       for (const capture of candidates.slice(0, MAX_CAPTURE_CHECKS)) {
-        const score = scoreMove(position, capture.capture.uci, replyLimits, deepOptions);
+        const { score, depth } = scoreLine(position, capture.capture.uci, replyLimits, deepOptions);
+        // Si el tope de nodos la cortó antes que a la jugada hecha, no se pueden comparar.
+        if (depth < replyLimits.maxDepth! && Math.abs(score) <= MATE_BOUND) continue;
         if (toCp(score) - toCp(playedScore) < MIN_LOSS) continue;
         findings.push(capture);
         break; // con la de más ganancia basta
