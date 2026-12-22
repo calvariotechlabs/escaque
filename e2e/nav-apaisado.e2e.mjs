@@ -57,18 +57,19 @@ async function freshStart(page, tag) {
 }
 
 const medidas = `(() => {
-  const h = document.querySelector('.pagina__cabecera');
+  const h = document.querySelector('.cabecera');
   const hr = h.getBoundingClientRect();
-  const nav = document.querySelector('.pagina__cabecera .lecc-nav').getBoundingClientRect();
-  const h1 = document.querySelector('.pagina__cabecera h1').getBoundingClientRect();
+  const nav = document.querySelector('.cabecera .nav').getBoundingClientRect();
+  const h1 = document.querySelector('.cabecera h1').getBoundingClientRect();
   const texto = document.getElementById('enlace-jugar');
   const r = document.createRange(); r.selectNodeContents(texto);
   return { ancho: document.documentElement.scrollWidth, ventana: innerWidth, hr: hr.right, hb: hr.bottom, navR: nav.right, navT: nav.top, navB: nav.bottom, h1T: h1.top, h1L: h1.left, h1B: h1.bottom, jugarL: r.getBoundingClientRect().left };
 })()`;
 
-// Ancho de la columna derecha = ancho − alto − 40 px: por debajo de unos 330 px la navegación no cabe junto al nombre.
-const ESTRECHOS = [[720, 450], [667, 375], [640, 360], [568, 320]];
-const ANCHOS = [[844, 390], [800, 360], [932, 430]];
+// La columna derecha mide el ancho menos el tablero (cuadrado, como mucho media pantalla). Hasta 700 px de ancho no caben el nombre
+// y la navegación: se queda el logo y el nombre pasa a ser solo para el lector de pantalla.
+const ESTRECHOS = [[667, 375], [640, 360], [568, 320]];
+const ANCHOS = [[720, 450], [844, 390], [800, 360], [932, 430]];
 
 describe("navegación de la cabecera en móvil apaisado (CAL-405)", () => {
   let page;
@@ -81,7 +82,7 @@ describe("navegación de la cabecera en móvil apaisado (CAL-405)", () => {
 
   for (const [width, height] of [...ESTRECHOS, ...ANCHOS]) {
     const estrecho = ESTRECHOS.some(([w, h]) => w === width && h === height);
-    test(`${width}×${height}: la partida no se ensancha y la navegación ${estrecho ? "baja a una segunda línea" : "sigue en una fila"}`, async () => {
+    test(`${width}×${height}: la partida no se ensancha y la navegación ${estrecho ? "deja solo el logo" : "va junto al nombre"}`, async () => {
       await page.call("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: true });
       await freshStart(page, `nav-${width}`);
       await page.eval(`document.querySelector('#ajustes [type=submit]').click()`);
@@ -89,14 +90,12 @@ describe("navegación de la cabecera en móvil apaisado (CAL-405)", () => {
       const m = await page.eval(medidas);
       assert.ok(m.ancho <= m.ventana, `la página mide ${m.ancho} px en una ventana de ${m.ventana}`);
       assert.ok(m.navR <= m.hr + 0.5, `la navegación acaba en ${m.navR} y la cabecera en ${m.hr}`);
-      const estadoTop = await page.eval(`document.querySelector('.partida__estado').getBoundingClientRect().top`);
+      const estadoTop = await page.eval(`document.getElementById('estado').getBoundingClientRect().top`);
       assert.ok(m.hb <= estadoTop + 0.5, `la cabecera acaba en ${m.hb} y el estado empieza en ${estadoTop}`);
-      if (estrecho) {
-        assert.ok(m.navT >= m.h1B - 1, `la navegación va debajo del nombre: ${JSON.stringify(m)}`);
-        assert.ok(Math.abs(m.jugarL - m.h1L) < 1, `«Jugar» se alinea con el logo: ${JSON.stringify(m)}`);
-      } else {
-        assert.ok(m.navT < m.h1B, `la navegación va en la misma fila que el nombre: ${JSON.stringify(m)}`);
-      }
+      const nombre = await page.eval(`document.querySelector('.cabecera__marca > span:last-child').getBoundingClientRect().width`);
+      assert.equal(nombre > 2, !estrecho, `nombre de ${nombre} px`);
+      assert.equal(await page.eval(`document.querySelector('.cabecera__marca').textContent.trim()`), "Escaque");
+      assert.ok(m.navT < m.h1B, `la navegación va en la fila de la marca: ${JSON.stringify(m)}`);
     });
   }
 
@@ -106,18 +105,18 @@ describe("navegación de la cabecera en móvil apaisado (CAL-405)", () => {
     await page.waitFor(`!document.getElementById('pantalla-leccion').hidden`, { what: "lección" });
     const m = await page.eval(medidas);
     assert.ok(m.ancho <= m.ventana, `la página mide ${m.ancho} px en una ventana de ${m.ventana}`);
-    const titulo = await page.eval(`document.querySelector('#pantalla-leccion .lecc-encabezado').getBoundingClientRect().top`);
+    const titulo = await page.eval(`document.querySelector('#pantalla-leccion .leccion-pagina__cab').getBoundingClientRect().top`);
     assert.ok(m.hb <= titulo + 0.5, `la cabecera acaba en ${m.hb} y el encabezado empieza en ${titulo}`);
   });
 
   // CAL-407: los botones no se cortan (su texto cabe en su caja) en la partida y en el repaso.
-  const cortados = `[...document.querySelectorAll('button, a.boton')].filter((b) => b.checkVisibility() && b.getBoundingClientRect().width > 0 && b.scrollWidth > b.clientWidth + 0.5).map((b) => b.textContent.trim())`;
+  const cortados = `[...document.querySelectorAll('button, a.bloque')].filter((b) => b.checkVisibility() && b.getBoundingClientRect().width > 0 && b.scrollWidth > b.clientWidth + 0.5).map((b) => b.textContent.trim())`;
   for (const [width, height] of ESTRECHOS) {
     test(`${width}×${height}: ningún botón de la partida ni del repaso se corta`, async () => {
       await page.call("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: true });
       await freshStart(page, `botones-${width}`);
       await page.eval(`document.querySelector('#ajustes [type=submit]').click()`);
-      await page.waitFor(`!document.getElementById('pantalla-partida').hidden && document.getElementById('cargar-pgn').checkVisibility()`, { what: "partida" });
+      await page.waitFor(`!document.getElementById('pantalla-partida').hidden && document.getElementById('mas').checkVisibility()`, { what: "partida" });
       assert.deepEqual(await page.eval(cortados), [], "botones cortados en la partida");
       await page.eval(`document.getElementById('cargar-pgn').click()`);
       await page.eval(`(() => { document.getElementById('pgn-campo').value = "1. e4 e5 2. Nf3 Nc6 3. Bb5 a6"; document.getElementById('pgn-cargar').click(); })()`);
@@ -130,7 +129,7 @@ describe("navegación de la cabecera en móvil apaisado (CAL-405)", () => {
     await page.call("Emulation.setDeviceMetricsOverride", { width: 720, height: 450, deviceScaleFactor: 1, mobile: true });
     await freshStart(page, "nav-repaso");
     await page.eval(`document.querySelector('#ajustes [type=submit]').click()`);
-    await page.waitFor(`!document.getElementById('pantalla-partida').hidden && document.getElementById('cargar-pgn').checkVisibility()`, { what: "botón Cargar PGN a la vista" });
+    await page.waitFor(`!document.getElementById('pantalla-partida').hidden && document.getElementById('mas').checkVisibility()`, { what: "botón Cargar PGN a la vista" });
     await page.eval(`document.getElementById('cargar-pgn').click()`);
     await page.eval(`(() => { document.getElementById('pgn-campo').value = "1. e4 e5 2. Nf3 Nc6 3. Bb5 a6"; document.getElementById('pgn-cargar').click(); })()`);
     await page.waitFor(`!document.getElementById('pantalla-repaso').hidden`, { what: "pantalla de repaso" });

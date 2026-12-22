@@ -47,8 +47,7 @@ after(async () => {
 
 
 
-// CAL-402 (revisión visual 2): velo oscuro en los dos temas, orden de la partida y del repaso, ←/→ en todo el repaso
-// y regla de notación (mono solo para jugadas, coordenadas y cifras).
+// CAL-402 (revisión visual 2): velo oscuro en todos los estilos, orden de la partida y del repaso y ←/→ en todo el repaso.
 const PGN = "1. e4 e5 2. Nf3 Nc6 3. Bb5 a6";
 
 let visits = 0;
@@ -71,11 +70,11 @@ describe("pulido 2", () => {
     await page.goto("about:blank"); // corta el análisis del repaso antes de cerrar Chrome
   });
 
-  test("el velo del diálogo es oscuro en el tema oscuro y en el claro", async () => {
+  test("el velo del diálogo es oscuro en un estilo oscuro y en uno claro", async () => {
     await page.goto(base + "/#/jugar");
     await page.waitFor(`document.getElementById('cargar-pgn')`, { what: "botón Cargar PGN" });
-    for (const theme of ["dark", "light"]) {
-      await page.eval(`document.documentElement.setAttribute('data-theme', '${theme}')`);
+    for (const theme of ["onix", "azul"]) {
+      await page.eval(`document.documentElement.setAttribute('data-estilo', '${theme}')`);
       await page.eval(`document.getElementById('cargar-pgn').click()`);
       const rgba = await page.eval(`getComputedStyle(document.getElementById('dialogo-pgn'), '::backdrop').backgroundColor`);
       const [r, g, b] = rgba.match(/[\d.]+/g).map(Number);
@@ -84,22 +83,24 @@ describe("pulido 2", () => {
     }
   });
 
-  test("partida: el coach va antes que el selector «Tablero», que queda al final del panel", async () => {
+  test("partida: «Más» enseña las opciones en el sitio del coach y Escape las cierra", async () => {
     await page.goto(base + "/?v=orden#/jugar");
     await page.waitFor(`document.getElementById('ajustes')`, { what: "ajustes" });
     await page.eval(`document.querySelector('#ajustes [type=submit]').click()`);
     await page.waitFor(`!document.getElementById('pantalla-partida').hidden`, { what: "partida" });
-    const tops = await page.eval(`({ coach: document.getElementById('coach').getBoundingClientRect().top, tema: document.getElementById('tema-tablero').getBoundingClientRect().top, temaLeft: document.getElementById('tema-tablero').getBoundingClientRect().left, coachLeft: document.getElementById('coach').getBoundingClientRect().left, tableroAncho: document.querySelector('.partida__tablero').getBoundingClientRect().width, jugadas: document.querySelector('.partida__jugadas').getBoundingClientRect().top })`);
-    assert.ok(tops.coach < tops.jugadas && tops.jugadas < tops.tema, `orden coach < jugadas < tablero: ${JSON.stringify(tops)}`);
-    assert.ok(Math.abs(tops.temaLeft - tops.coachLeft) < 2, `el selector está en la columna del panel: ${JSON.stringify(tops)}`);
-    assert.ok(tops.tableroAncho > 500, `el tablero conserva su columna (${tops.tableroAncho} px)`);
+    const view = () => page.eval(`({ coach: document.getElementById('coach').checkVisibility(), mas: document.getElementById('mas-opciones').checkVisibility(), abierto: document.getElementById('mas').getAttribute('aria-expanded'), foco: document.activeElement.id })`);
+    assert.deepEqual({ ...(await view()), foco: "" }, { coach: true, mas: false, abierto: "false", foco: "" });
+    await page.eval(`(document.getElementById('mas').focus(), document.getElementById('mas').click())`);
+    assert.deepEqual(await view(), { coach: false, mas: true, abierto: "true", foco: "mas" });
+    await page.eval(`document.getElementById('exportar-pgn').focus()`);
+    await page.press("Escape");
+    assert.deepEqual(await view(), { coach: true, mas: false, abierto: "false", foco: "mas" }, "el foco vuelve al botón que lo abrió");
   });
 
-  test("repaso: los botones de paso quedan a la vista y Capturas va después", async () => {
+  test("repaso: los botones de paso quedan a la vista", async () => {
     await openRepaso(page);
-    const box = await page.eval(`(() => { const p = document.querySelector('#repaso-paso [data-paso=siguiente]').getBoundingClientRect(); const q = document.getElementById('repaso-paso').getBoundingClientRect(); const c = document.getElementById('repaso-capturas').getBoundingClientRect(); return { bottom: p.bottom, h: window.innerHeight, capTop: c.top, pasoBottom: q.bottom }; })()`);
+    const box = await page.eval(`(() => { const p = document.querySelector('#repaso-paso [data-paso=siguiente]').getBoundingClientRect(); return { bottom: p.bottom, h: window.innerHeight }; })()`);
     assert.ok(box.bottom <= box.h, `los botones de paso caben en ${box.h} px (acaban en ${Math.round(box.bottom)})`);
-    assert.ok(box.capTop >= box.pasoBottom - 1, "Capturas va después de los botones de paso");
   });
 
   test("repaso: ← y → funcionan con el foco fuera de los botones de paso", async () => {
@@ -124,11 +125,4 @@ describe("pulido 2", () => {
     await page.eval(`document.getElementById('prueba-campo').remove()`);
   });
 
-  test("notación: las jugadas de la lista van en mono", async () => {
-    await openRepaso(page);
-    const family = await page.eval(`getComputedStyle(document.querySelector('.jugada')).fontFamily`);
-    assert.match(family, /IBM Plex Mono/);
-    const frase = await page.eval(`(() => { const e = document.createElement('span'); e.className = 'coach__valor coach__valor--frase'; document.body.append(e); const f = getComputedStyle(e).fontFamily; e.remove(); return f; })()`);
-    assert.match(frase, /IBM Plex Sans/, "«Mate en 1» va en Sans");
-  });
 });

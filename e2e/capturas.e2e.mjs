@@ -84,10 +84,7 @@ async function moveByKeyboard(page, from, to) {
 async function startTwoPlayers(page) {
   await page.goto(base + "/#/jugar"); // perfil de Chrome nuevo: sin partida guardada
   await page.waitFor(`!document.getElementById('pantalla-ajustes').hidden`, { what: "pantalla de ajustes" });
-  await tabTo(page, `e.name === 'modo' && e.type === 'radio'`);
-  await page.press("ArrowUp"); // «Dos jugadores» (el grupo de radios se maneja con flechas)
-  await page.waitFor(`document.getElementById('modo-dos').checked`);
-  await tabTo(page, `e.type === 'submit'`);
+  await tabTo(page, `e.id === 'dos-jugadores'`);
   await page.press("Enter");
   await page.waitFor(`!document.getElementById('pantalla-partida').hidden`, { what: "pantalla de partida" });
 }
@@ -98,7 +95,7 @@ const announcement = (page) => page.eval(`document.getElementById('anuncio').tex
 /** Texto de cada fila del panel: bando, número de piezas dibujadas y ventaja. */
 const rows = (page) =>
   page.eval(`[...document.querySelectorAll('#capturas .capturas__fila')].map((fila) => ({
-    quien: fila.querySelector('.capturas__quien').textContent.trim(),
+    quien: fila.querySelector('.oculto').textContent.split(' ')[0],
     piezas: fila.querySelectorAll('.pieza').length,
     ventaja: fila.querySelector('.capturas__ventaja')?.textContent ?? null,
     lector: fila.querySelector('.oculto').textContent,
@@ -110,12 +107,11 @@ describe("panel de capturas de extremo a extremo", () => {
     page = await browser.newPage();
   });
 
-  test("sin jugadas el panel queda plegado en una línea y no es una región viva", async () => {
+  test("sin jugadas el panel queda vacío, lo dice al lector y no es una región viva", async () => {
     await startTwoPlayers(page);
     assert.deepEqual(await rows(page), []);
     const vacio = await page.eval(`({ texto: document.getElementById('capturas').textContent.trim(), alto: document.getElementById('capturas').getBoundingClientRect().height })`);
-    assert.equal(vacio.texto.replace(/\s+/g, " "), "Capturas Ninguna todavía");
-    assert.ok(vacio.alto < 64, `plegado en una línea (${vacio.alto} px)`);
+    assert.equal(vacio.texto.replace(/\s+/g, " "), "Capturas Ninguna todavía.");
     const live = await page.eval(`Boolean(document.getElementById('capturas').closest('[aria-live], [role=status], [role=alert]')) || Boolean(document.getElementById('capturas').querySelector('[aria-live], [role=status], [role=alert]'))`);
     assert.equal(live, false);
   });
@@ -139,7 +135,7 @@ describe("panel de capturas de extremo a extremo", () => {
 
   test("deshacer la captura vuelve a dejar el panel vacío", async () => {
     await page.eval(`document.getElementById('deshacer').click()`);
-    assert.deepEqual(await rows(page), [], "sin capturas vuelve a plegarse");
+    assert.deepEqual(await rows(page), [], "sin capturas vuelve a quedar vacío");
     assert.match(await page.eval(`document.getElementById('capturas').textContent`), /Ninguna todavía/);
   });
 });

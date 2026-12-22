@@ -3,11 +3,11 @@
 .partida{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}
 .partida > *{grid-column:1/-1;min-width:0}
 .partida__estado,.resultado{display:contents}
-.estado,.vista-revision,.resultado__texto{grid-column:1/-1;position:relative;display:flex;align-items:center;justify-content:space-between;gap:4px 14px;min-height:max(56px,calc(var(--m)*1.3));padding:8px max(12px,calc(var(--m)*.25));background:var(--turno);color:var(--sobre-turno)}
+.estado,.vista-revision,.resultado__texto{grid-column:1/-1;position:relative;display:flex;align-items:center;justify-content:space-between;gap:4px 14px;min-height:max(64px,calc(var(--m)*1.3));padding:8px max(12px,calc(var(--m)*.25));background:var(--turno);color:var(--sobre-turno)}
 .estado .titular{flex:none;font-size:max(1.75rem,calc(var(--m)*.72))}
 .estado__detalle{text-align:right;line-height:1.25;text-wrap:balance}
-.estado--largo{flex-wrap:wrap}
-.estado--largo .estado__detalle{text-align:left}
+/* El alto no cambia al elegir una pieza ni al fallar una jugada (movería el tablero bajo el dedo): los títulos largos van más pequeños y en dos líneas. */
+.estado--dos .titular,.estado--largo .titular{flex:0 0 auto;max-width:6.2em;font-size:max(1.375rem,calc(var(--m)*.46));line-height:1.05}
 .estado--piensa{background:var(--panel-2);color:var(--tinta-2)}
 .estado--piensa::after{content:"";position:absolute;left:0;right:0;bottom:0;height:8px;background:repeating-linear-gradient(90deg,currentColor 0 8px,transparent 0 16px);animation:espera-estado 1s linear infinite}
 @keyframes espera-estado{to{background-position-x:16px}}
@@ -157,6 +157,7 @@
   .partida{grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:auto var(--m) calc(var(--m)*5) calc(var(--m)*2)}
   .estado,.vista-revision,.resultado__texto{min-height:calc(var(--m)*2)}
   .estado .titular{font-size:var(--m)}
+  .estado--dos .titular,.estado--largo .titular{max-width:none;font-size:calc(var(--m)*.72)}
   .partida > .partida__tablero{grid-area:2/1/5/9}
   .partida > .partida__capturas{grid-area:2/9/3/13}
   .partida > .partida__jugadas{grid-area:3/9/4/13}
@@ -169,6 +170,7 @@
   .partida .partida__estado{grid-area:estado;display:grid}
   .estado{flex-direction:column;align-items:flex-start;justify-content:space-between;padding:calc(var(--m)*.24) calc(var(--m)*.27)}
   .estado__detalle{text-align:left;text-wrap:pretty}
+  .estado--dos .titular,.estado--largo .titular{max-width:none;font-size:calc(var(--m)*.53)}
   .partida .partida__tablero{grid-area:tablero}
   .partida .partida__capturas{grid-area:capturas;padding:0}
   .partida .partida__coach,.partida .partida__mas{grid-area:panel}
@@ -200,7 +202,7 @@
 /* Baja: el tablero está fijo; las capturas van al final del panel. */
 @media (orientation:landscape) and (max-height:599.98px),(min-aspect-ratio:5/4) and (max-width:999.98px){
   .partida > .partida__tablero{position:absolute}
-  .estado{min-height:max(52px,calc(var(--m)*1.1))}
+  .estado{min-height:max(68px,calc(var(--m)*1.1))}
   .resultado__texto{min-height:0}
   .partida__capturas{order:5}
   .partida__controles .bloque{min-height:max(56px,calc(var(--m)*1.2))}
@@ -212,4 +214,9 @@
   .jugada[aria-current="true"] > span{outline:2px solid Highlight}
   .coach__escaques i,.muestra-color{forced-color-adjust:none}
   .linea svg{color:CanvasText}
+}
+/* Pantallas muy estrechas: sitio reservado para tres líneas de detalle, y de la pieza elegida solo se dice cuál es (los puntos del tablero ya enseñan adónde va). */
+@media (max-width:379.98px),(orientation:landscape) and (max-height:599.98px) and (max-width:699.98px){
+  .estado{min-height:82px}
+  .estado__destinos{display:none}
 }

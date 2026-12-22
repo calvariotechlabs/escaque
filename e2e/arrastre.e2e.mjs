@@ -119,7 +119,7 @@ async function startTwoPlayers(page) {
   await page.eval(`(localStorage.clear(), true)`);
   await page.goto(`${base}/?visita=${++visits}#/jugar`);
   await page.waitFor(`!document.getElementById('pantalla-ajustes').hidden`, { what: "pantalla de ajustes" });
-  await page.eval(`(() => { document.getElementById('modo-dos').click(); document.querySelector('#pantalla-ajustes [type=submit]').click(); return true; })()`);
+  await page.eval(`(() => { document.getElementById('dos-jugadores').click(); return true; })()`);
   await page.waitFor(`!document.getElementById('pantalla-partida').hidden`, { what: "pantalla de partida" });
 }
 
@@ -188,6 +188,24 @@ describe("arrastre con el dedo", () => {
     assert.equal(await pieceOn(page, "e4"), true);
     assert.deepEqual(page.errors, []);
   });
+
+  // El texto del estado cambia al elegir una pieza o al fallar una jugada: si creciera, el tablero se escaparía del dedo.
+  for (const [name, width, height] of [["móvil", 390, 844], ["móvil estrecho", 320, 568], ["tablet", 820, 1180], ["apaisado", 844, 390], ["apaisado estrecho", 568, 320], ["escritorio", 1440, 900]]) {
+    test(`elegir una pieza o fallar una jugada no mueve el tablero ni el coach: ${name}`, async () => {
+      const page = await browser.newPage();
+      await page.call("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: width < 1000 });
+      await startTwoPlayers(page);
+      const tops = () => page.eval(`["tablero", "coach"].map((id) => Math.round(document.getElementById(id).getBoundingClientRect().top + scrollY))`);
+      const click = (square) => page.eval(`(() => { const c = document.querySelector('#tablero [data-square="${square}"]'); const r = c.getBoundingClientRect(); const o = { bubbles: true, cancelable: true, button: 0, pointerId: 1, isPrimary: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 }; c.dispatchEvent(new PointerEvent('pointerdown', o)); c.dispatchEvent(new PointerEvent('pointerup', o)); return true; })()`);
+      const before = await tops();
+      await click("b1");
+      assert.equal(await page.eval(`document.getElementById('estado-aviso').textContent`), "Caballo de b1 elegido. Puedes llevarlo a 2 casillas.");
+      assert.deepEqual(await tops(), before, "con la pieza elegida");
+      await click("b4");
+      assert.equal(await page.eval(`document.getElementById('estado-aviso').textContent`), "Ese caballo no puede ir a b4.");
+      assert.deepEqual(await tops(), before, "con el aviso de jugada no válida");
+    });
+  }
 
   test("en una lección, arrastrar la torre la mueve sin desplazar la página", async () => {
     const page = await phonePage();

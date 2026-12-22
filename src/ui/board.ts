@@ -221,6 +221,9 @@ export function createBoard(container: HTMLElement, options: BoardOptions = {}):
   };
 
   const draw = (): void => {
+    // Las casillas se crean de nuevo: si el foco estaba en una, vuelve a la misma (al contestar la máquina se perdía).
+    const active = doc.activeElement as HTMLElement | null;
+    const focused = active !== null && element.contains(active) ? active.dataset["square"] : undefined;
     element.dataset["orientation"] = orientation;
     element.innerHTML = boardHtml(fen, orientation);
     drawArrows();
@@ -233,6 +236,10 @@ export function createBoard(container: HTMLElement, options: BoardOptions = {}):
       baseLabels.set(name, el.getAttribute("aria-label") ?? name);
     }
     applyMarks();
+    const cell = focused === undefined ? undefined : cells.get(focused);
+    if (cell === undefined) return;
+    cell.tabIndex = 0; // quien usa el tablero ajusta después cuál entra en el orden de tabulación
+    cell.focus({ preventScroll: true });
   };
   draw();
 

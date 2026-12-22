@@ -49,8 +49,7 @@ after(async () => {
 async function startTwoPlayers(page) {
   await page.goto(base + "/#/jugar"); // perfil de Chrome nuevo: sin partida guardada
   await page.waitFor(`!document.getElementById('pantalla-ajustes').hidden`, { what: "pantalla de ajustes" });
-  await page.eval(`document.getElementById('modo-dos').click()`);
-  await page.eval(`document.querySelector('#pantalla-ajustes button[type=submit]').click()`);
+  await page.eval(`document.getElementById('dos-jugadores').click()`);
   await page.waitFor(`!document.getElementById('pantalla-partida').hidden`, { what: "pantalla de partida" });
   await page.waitFor(`document.querySelector('#tablero [data-square="e1"]')`, { what: "casillas del tablero" });
 }
@@ -65,7 +64,7 @@ async function keys(page, ...list) {
   }
 }
 
-const notice = `(() => { const n = document.getElementById('estado-aviso'); return n.hidden ? null : n.textContent; })()`;
+const notice = `(() => { const n = document.getElementById('estado-aviso'); return n.hidden || document.getElementById('estado-texto').textContent !== 'Esa no vale.' ? null : n.textContent; })()`;
 
 describe("jugada no válida: aviso en el estado", () => {
   test("el caballo de b1 a b4 explica por qué y el aviso se quita al elegir otra vez", async () => {

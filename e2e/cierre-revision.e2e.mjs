@@ -46,10 +46,8 @@ after(async () => {
 
 
 
-const PGN = "1. e4 e5 2. Nf3 Nc6 3. Bb5 a6";
-// Hueco entre el final de la navegación y el borde derecho del contenido de la cabecera: 0 si va pegada a la derecha.
-// (No se mide contra la ventana: en una página larga la barra de desplazamiento recentra la cabecera 7,5 px.)
-const navRight = `(() => { const h = document.querySelector('.pagina__cabecera'); const r = h.getBoundingClientRect().right - parseFloat(getComputedStyle(h).paddingRight); return Math.round(r - document.querySelector('.pagina__cabecera .lecc-nav').getBoundingClientRect().right); })()`;
+// Posición de la navegación dentro de la cabecera: es la misma en todas las pantallas.
+const navLeft = `(() => Math.round(document.querySelector('.cabecera .nav').getBoundingClientRect().left - document.querySelector('.cabecera').getBoundingClientRect().left))()`;
 
 /** Inicio limpio: sin partida guardada, «#/jugar» abre los ajustes. */
 async function freshStart(page, tag) {
@@ -70,42 +68,15 @@ describe("cierre de la revisión visual 2", () => {
   });
 
   for (const [nombre, width, height, mobile] of [["escritorio", 1440, 900, false], ["tablet", 820, 1180, true], ["móvil", 390, 844, true], ["móvil estrecho", 320, 568, true]]) {
-    test(`${nombre}: la navegación está en el mismo sitio en el inicio y en la partida, y el subtítulo va debajo`, async () => {
+    test(`${nombre}: la navegación está en el mismo sitio en el inicio y en la partida`, async () => {
       await page.call("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile });
       await freshStart(page, `cab-${width}`);
-      const inicio = await page.eval(navRight);
+      const inicio = await page.eval(navLeft);
       await page.eval(`document.querySelector('#ajustes [type=submit]').click()`);
       await page.waitFor(`!document.getElementById('pantalla-partida').hidden`, { what: "partida" });
-      const partida = await page.eval(navRight);
-      assert.ok(inicio === 0 && partida === 0, `${nombre}: la navegación acaba a ${inicio} px y a ${partida} px del borde`);
-      const pos = await page.eval(`({ sub: document.getElementById('cabecera-sub').getBoundingClientRect().top, nav: document.querySelector('.pagina__cabecera .lecc-nav').getBoundingClientRect().bottom, h1: document.querySelector('.pagina__cabecera h1').getBoundingClientRect().left, subLeft: document.getElementById('cabecera-sub').getBoundingClientRect().left })`);
-      assert.ok(pos.sub >= pos.nav - 1, `el subtítulo va en la línea de debajo: ${JSON.stringify(pos)}`);
-      assert.ok(Math.abs(pos.h1 - pos.subLeft) < 1, `el subtítulo se alinea con el nombre: ${JSON.stringify(pos)}`);
+      const partida = await page.eval(navLeft);
+      assert.equal(inicio, partida, `${nombre}: la navegación empieza a ${inicio} px y a ${partida} px`);
     });
   }
 
-  test("inicio en escritorio: el aviso de principiante mide lo mismo que el tablero de muestra", async () => {
-    for (const [width, height] of [[1440, 900], [1280, 720], [1024, 768]]) {
-      await page.call("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
-      await freshStart(page, `aviso-${width}`);
-      await page.eval(`(() => { const a = document.getElementById('aviso-novato'); a.hidden = false; })()`);
-      const box = await page.eval(`(() => { const v = document.querySelector('.ajustes-pantalla__vista').getBoundingClientRect(); const a = document.getElementById('aviso-novato').getBoundingClientRect(); return { vl: v.left, vr: v.right, al: a.left, ar: a.right }; })()`);
-      assert.ok(Math.abs(box.vl - box.al) < 1 && Math.abs(box.vr - box.ar) < 1, `${width}×${height}: mismos bordes ${JSON.stringify(box)}`);
-    }
-  });
-
-  test("repaso: «Resumen por bando» lleva el escaque y la tinta de marca, y sigue siendo el título de la tabla", async () => {
-    await page.call("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
-    await freshStart(page, "resumen");
-    await page.eval(`document.querySelector('#ajustes [type=submit]').click()`);
-    await page.waitFor(`!document.getElementById('pantalla-partida').hidden && document.getElementById('cargar-pgn').checkVisibility()`, { what: "botón Cargar PGN a la vista" });
-    await page.eval(`document.getElementById('cargar-pgn').click()`);
-    await page.eval(`(() => { document.getElementById('pgn-campo').value = ${JSON.stringify(PGN)}; document.getElementById('pgn-cargar').click(); })()`);
-    await page.waitFor(`!document.getElementById('pantalla-repaso').hidden`, { what: "pantalla de repaso" });
-    const caption = await page.eval(`(() => { const c = document.querySelector('.resumen caption'); const b = getComputedStyle(c, '::before'); const marca = getComputedStyle(document.documentElement).getPropertyValue('--marca').trim(); const probe = document.createElement('span'); probe.style.color = marca; document.body.append(probe); const marcaRgb = getComputedStyle(probe).color; probe.remove(); return { display: getComputedStyle(c).display, color: getComputedStyle(c).color, marcaRgb, before: b.content, ancho: b.width }; })()`);
-    assert.equal(caption.display, "table-caption");
-    assert.equal(caption.before, '""');
-    assert.equal(caption.ancho, "10px");
-    assert.equal(caption.color, caption.marcaRgb);
-  });
 });

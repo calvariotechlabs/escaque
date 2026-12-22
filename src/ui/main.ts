@@ -568,10 +568,16 @@ function renderStatus(): void {
   else statusExtra.textContent = "";
   // Lo que se ve aquí de una jugada no válida o de la pieza elegida ya lo dicen el anuncio y la casilla: va con aria-hidden.
   if (notice !== "") statusText.textContent = "Esa no vale.";
-  statusNotice.textContent = notice === "" ? selected : notice;
+  const split = selected.indexOf(". ") + 1;
+  const targets = document.createElement("span");
+  targets.className = "estado__destinos";
+  targets.textContent = selected.slice(split);
+  if (notice !== "") statusNotice.textContent = notice;
+  else statusNotice.replaceChildren(selected.slice(0, split), targets);
   statusNotice.hidden = statusNotice.textContent === "";
   statusCause.hidden = statusExtra.textContent !== "" || !statusNotice.hidden;
   statusBox.classList.toggle("estado--largo", statusExtra.textContent !== "" || notice !== "");
+  statusBox.classList.toggle("estado--dos", player === null && parts.title.startsWith("Juegan"));
   statusBox.classList.toggle("estado--piensa", parts.tone === "piensa");
   // Al terminar contra la máquina, el resultado ocupa el lugar del estado.
   statusBox.hidden = result !== null;
@@ -972,7 +978,10 @@ attachBoardInput({
     else renderStart();
   },
   render: renderStart,
-  focusBoard: () => startView.squareElement(startUi.focus).focus({ preventScroll: true }),
+  focusBoard: () => {
+    if (settingsScreen.hidden) focusBoard(); // la jugada ha empezado la partida: el foco sigue en el tablero que se ve
+    else startView.squareElement(startUi.focus).focus({ preventScroll: true });
+  },
   syncTabIndex: syncStartTabIndex,
   promotionOpen: () => false,
   enabled: () => checkedValue("color") !== "negras",
