@@ -192,7 +192,7 @@ describe("checkInvariants detecta las contradicciones de antes", () => {
 
 describe("hallazgos de la revisión de código", () => {
   it("permitir mate en 1 nunca es «Buena jugada», aunque ya se fuera perdiendo por mucho (issue #105)", () => {
-    // Las blancas ya pierden por unos 8 peones: la curva de puntos esperados es casi
+    // Las blancas ya pierden por unos 13 peones: la curva de puntos esperados es casi
     // plana ahí y la caída hasta el mate no llegaba al umbral de «Imprecisión».
     const game = { fen: "r1b1kb1r/pppp1ppp/2n5/4pq2/2P1n3/1P2P3/P2K2PP/RNBQ1BNR w kq - 1 10" };
     const report = analyzeMove(game, "d2e1", DEPTH4);
