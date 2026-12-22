@@ -444,11 +444,11 @@ function render(): void {
   if (peek !== null && (peek.gameFen !== game.fen || game !== drawnGame)) closePeek(true);
   else paintBoard();
   captures.render(game.history, ui.orientation);
+  renderStatus(); // antes que el coach: el resultado lo tapa, y con él oculto no se revisa
   renderCoach();
   renderHints();
   applyMarks();
   syncTabIndex();
-  renderStatus();
   renderMoveList();
   const undoPossible = setup.mode === "maquina" ? undoTarget(game, setup.player) !== null : game.ply > 0;
   const redoPossible = setup.mode === "maquina" ? redoTarget(game, setup.player) !== null : game.canRedo;

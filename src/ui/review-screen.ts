@@ -144,6 +144,11 @@ export function createReviewScreen(options: ReviewScreenOptions): ReviewScreen {
   const panel = createCoachPanel(
     (marks) => {
       coachMarks = marks;
+      // Las casillas del aviso son de la posición tras la jugada: «Ver la mejor» enseña la de antes y se cierra.
+      if (marks.length > 0 && bestShown) {
+        bestShown = false;
+        panel.setBestActive(false);
+      }
       drawBoard();
     },
     {

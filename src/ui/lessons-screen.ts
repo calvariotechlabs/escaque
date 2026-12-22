@@ -313,6 +313,8 @@ export function createLessonsScreen(deps: LessonsDeps): LessonsScreen {
     const item = el("li");
     item.append(hintNumber(number, total), body);
     hintList.append(item);
+    // La lista está oculta hasta la primera pista, y una región que aparece ya llena no siempre se lee: lo dice el anuncio.
+    announce(`Pista ${number} de ${total}. ${body}`);
   }
 
   function retroBox(failed: boolean, heading: string, ...lines: string[]): HTMLElement {

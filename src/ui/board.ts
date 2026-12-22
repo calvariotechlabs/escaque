@@ -239,7 +239,12 @@ export function createBoard(container: HTMLElement, options: BoardOptions = {}):
     const cell = focused === undefined ? undefined : cells.get(focused);
     if (cell === undefined) return;
     cell.tabIndex = 0; // quien usa el tablero ajusta después cuál entra en el orden de tabulación
+    // Es el mismo foco de antes, no uno nuevo: quien escucha `focusin` para seguir al usuario no debe enterarse,
+    // o pisaría la casilla a la que la jugada acaba de llevar el foco.
+    const hush = (event: Event): void => event.stopPropagation();
+    element.addEventListener("focusin", hush, { capture: true });
     cell.focus({ preventScroll: true });
+    element.removeEventListener("focusin", hush, { capture: true });
   };
   draw();
 
