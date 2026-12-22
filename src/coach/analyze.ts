@@ -27,7 +27,7 @@
 // para partidas contra la máquina y a dos: habla de tú a quien ha movido y de
 // «las blancas» y «las negras» en la evaluación.
 import { Position, moveToUci } from "../core/index.js";
-import type { Color, Move, PieceType, Square } from "../core/index.js";
+import type { Color, GameStatus, Move, PieceType, Square } from "../core/index.js";
 import { MATE_SCORE, PIECE_VALUES, TranspositionTable, search } from "../engine/index.js";
 import type { SearchLimits, SearchOptions, SearchResult } from "../engine/index.js";
 import { capturedValue, cheapestCapture, exchangeGain, moveBalance } from "./exchange.js";
@@ -249,6 +249,14 @@ const MATE_DEEPEN = { maxDepth: 12, nodes: 150_000 } as const;
 const CONFIRM_DEEPEN = { maxDepth: 12, nodes: 150_000 } as const;
 
 /**
+ * Tope de nodos de una sola búsqueda más honda que la normal (issue #108). Los presupuestos
+ * de arriba deciden con una estimación, y la posición puede no cumplirla: si la mejor jugada
+ * son tablas inmediatas, la búsqueda de antes llega gratis a profundidad 12 y la de la jugada
+ * hecha, a la misma, costaba millones de nodos (casi 20 s).
+ */
+const MAX_DEEP_NODES = 300_000;
+
+/**
  * Cuánto crece una búsqueda al ir una media jugada más lejos (medido en el
  * banco de posiciones con Alfil Beta: entre 2,5 y 6, mediana cerca de 4).
  * Sirve para no empezar una profundidad que no cabe en el presupuesto.
@@ -285,6 +293,9 @@ const THRESHOLDS: readonly (readonly [number, Verdict])[] = [
 ];
 /** Ventaja (en centipeones) a partir de la cual una imprecisión también se confirma más hondo. */
 const WON_CP = 500;
+
+/** Veredicto que corresponde a una caída de puntos esperados, sin contar avisos ni mates. */
+export const verdictForDrop = (drop: number): Verdict => THRESHOLDS.find(([limit]) => drop >= limit)?.[1] ?? "buena";
 
 const TITLES: Readonly<Record<Verdict, string>> = {
   mejor: "Mejor jugada",
@@ -333,7 +344,7 @@ const opposite = (color: Color): Color => (color === "w" ? "b" : "w");
 const toCp = (score: number): number => (score > MATE_BOUND ? MATE_CP : score < -MATE_BOUND ? -MATE_CP : score);
 
 /** Puntos esperados (0 = pierde, 1 = gana) para una ventaja en centipeones. */
-const expected = (cp: number): number => 1 / (1 + Math.exp(-SLOPE * cp));
+export const expectedPoints = (cp: number): number => 1 / (1 + Math.exp(-SLOPE * cp));
 
 /** Puntuación del rival (tras la jugada) vista desde quien la hizo: cambia el signo y suma una media jugada a los mates. */
 const fromReply = (score: number): number =>
@@ -373,7 +384,9 @@ export function analyzeMove(game: CoachGame, move: string, options: AnalyzeOptio
 
   const color = position.turn;
   const moveInfo = info(position, played);
-  const searchOptions: SearchOptions = { table: new TranspositionTable(), ...(options.now ? { now: options.now } : {}) };
+  const searchOptions: SearchOptions = { table: new TranspositionTable(), exactRepetitions: true, ...(options.now ? { now: options.now } : {}) };
+
+  const deepOptions: SearchOptions = { ...searchOptions, maxNodes: MAX_DEEP_NODES };
 
   // Detectores sobre la posición de antes, que necesitan sus jugadas legales:
   // van antes de buscar, porque la búsqueda invalida las listas. Las jugadas
@@ -413,17 +426,22 @@ export function analyzeMove(game: CoachGame, move: string, options: AnalyzeOptio
   // y lo que importa es si sigue habiendo mate (coronar torre). Ahí se confirma también
   // la imprecisión.
   const confirmDrop = Math.abs(toCp(beforeSearch.score)) >= WON_CP ? IMPRECISION_DROP : GRAVE_DROP;
-  const grave = (score: number): boolean => expected(toCp(beforeSearch.score)) - expected(toCp(score)) >= confirmDrop;
+  const grave = (score: number): boolean => expectedPoints(toCp(beforeSearch.score)) - expectedPoints(toCp(score)) >= confirmDrop;
   const confirmTime = timeLeft();
   if (!isBest && Math.abs(beforeSearch.score) <= MATE_BOUND && grave(playedLine.score) && confirmTime !== null) {
     const budget: DeepenBudget = { ...CONFIRM_DEEPEN, minDepth: beforeSearch.depth, ...confirmTime };
     const deeper = deepen(position, budget, searchOptions, beforeSearch);
     if (deeper.depth > beforeSearch.depth) {
-      beforeSearch = deeper;
-      isBest = deeper.best === moveInfo.uci;
-      playedLine = isBest
-        ? { score: deeper.score, line: deeper.pv, replyScore: null }
-        : scoreLine(position, moveInfo.uci, replyFor(deeper.depth), searchOptions);
+      const same = deeper.best === moveInfo.uci;
+      const left = timeLeft();
+      const reply = same || left === null ? null : scoreLine(position, moveInfo.uci, { ...replyFor(deeper.depth), ...left }, deepOptions);
+      // Si la jugada hecha no llega igual de lejos, no se pueden comparar: vale lo de antes.
+      // Un mate es exacto aunque la búsqueda se pare al verlo.
+      if (same || (reply !== null && (reply.depth >= deeper.depth - 1 || Math.abs(reply.score) > MATE_BOUND))) {
+        beforeSearch = deeper;
+        isBest = same;
+        playedLine = reply ?? { score: deeper.score, line: deeper.pv, replyScore: null };
+      }
     }
   }
   const bestUci = beforeSearch.best!;
@@ -449,7 +467,7 @@ export function analyzeMove(game: CoachGame, move: string, options: AnalyzeOptio
   }
   const playedScore = playedLine.score;
   const loss = Math.max(0, toCp(beforeScore) - toCp(playedScore));
-  const drop = isBest ? 0 : expected(toCp(beforeScore)) - expected(toCp(playedScore));
+  const drop = isBest ? 0 : expectedPoints(toCp(beforeScore)) - expectedPoints(toCp(playedScore));
 
   const findings: Finding[] = [];
   if (mates.length > 0 && !playedMates) findings.push(missedMate(position, mates[0]!, moveInfo, color));
@@ -460,17 +478,33 @@ export function analyzeMove(game: CoachGame, move: string, options: AnalyzeOptio
     const reply = sameDepthReply;
     const confirm = (captureUci: string): boolean => {
       if (reply === null) return true;
-      const capture = toCp(scoreMove(position, captureUci, captureLimits, searchOptions));
+      const capture = toCp(scoreMove(position, captureUci, captureLimits, deepOptions));
       return capture >= toCp(reply) - CAPTURE_TOLERANCE_CP || capture >= -toCp(beforeScore) + CAPTURE_TOLERANCE_CP;
     };
-    const hanging = hangingPiece(position, moveInfo.uci, color, playedBalance, confirm);
+    // Si con la mejor jugada el rival captura la misma pieza igual de bien, perderla no es
+    // culpa de la jugada hecha (issue #108): avisar de ella la explicaría mal. Si la mejor la
+    // defiende y la captura pasa a ser un cambio, sí lo es.
+    const alsoWithBest = (captureUci: string, gain: number): boolean => {
+      const target = captureUci.slice(2, 4);
+      if (isBest || target === moveInfo.uci.slice(2, 4) || target === bestUci.slice(0, 2) || target === bestUci.slice(2, 4)) return false;
+      position.makeMove(position.moveFromUci(bestUci)!);
+      try {
+        const capture = position.moveFromUci(captureUci);
+        if (capture === null || exchangeGain(position, capture.to) < gain) return false;
+        if (beforeSearch.pv[1] === captureUci) return true;
+        return toCp(scoreMove(position, captureUci, captureLimits, deepOptions)) >= -toCp(beforeScore) - CAPTURE_TOLERANCE_CP;
+      } finally {
+        position.unmakeMove();
+      }
+    };
+    const hanging = hangingPiece(position, moveInfo.uci, color, playedBalance, confirm, alsoWithBest);
     if (hanging !== null) findings.push(hanging);
 
     // Captura que ganaba más que la jugada hecha y que el motor confirma.
     if (mates.length === 0) {
       const candidates = captures.filter((c) => c.capture.uci !== moveInfo.uci && c.gain > playedBalance);
       for (const capture of candidates.slice(0, MAX_CAPTURE_CHECKS)) {
-        const score = scoreMove(position, capture.capture.uci, replyLimits, searchOptions);
+        const score = scoreMove(position, capture.capture.uci, replyLimits, deepOptions);
         if (toCp(score) - toCp(playedScore) < MIN_LOSS) continue;
         findings.push(capture);
         break; // con la de más ganancia basta
@@ -486,7 +520,7 @@ export function analyzeMove(game: CoachGame, move: string, options: AnalyzeOptio
   // (pruebas, banco), el resultado es determinista.
   const extendDepth = Math.max(1, beforeSearch.depth - 1);
   const deadline = limits.timeMs === undefined ? null : clock() + Math.min(limits.timeMs, EXTEND_BUDGET_MS);
-  const extend = (line: readonly string[], plies: number): string[] => extendLine(position, line, plies, extendDepth, searchOptions, deadline, clock);
+  const extend = (line: readonly string[], plies: number): string[] => extendLine(position, line, plies, extendDepth, deepOptions, deadline, clock);
 
   const before = toEvaluation(beforeScore, color, 0);
   const after = toEvaluation(playedScore, color, 1);
@@ -599,14 +633,14 @@ function decide(input: DecisionInput): Decision {
   const hadMate = isMateFor(beforeScore);
   const keepsMate = isMateFor(playedScore);
   const rival = opposite(color);
-  const stalemates = stalematesRival(position, move.uci);
+  const draw = drawAfter(position, move.uci);
 
   // 1. Veredicto. Los mates se comparan por distancia, no con la curva.
   let verdict: Verdict;
   if (isBest) verdict = "mejor";
   else if (lostAlready || (hadMate && keepsMate)) verdict = playedScore >= beforeScore ? "mejor" : "buena";
   else if (!hadMate && loss <= EQUIVALENT_CP) verdict = "mejor";
-  else verdict = THRESHOLDS.find(([limit]) => input.drop >= limit)?.[1] ?? "buena";
+  else verdict = verdictForDrop(input.drop);
   // Un aviso confirmado por el motor, dejar escapar un mate o permitir uno nunca es «buena» ni
   // «mejor»: si ya se perdía por mucho, la curva es casi plana y la caída sola no lo dice (issue #105).
   if (findings.length > 0 || allowsMate || (hadMate && !keepsMate)) verdict = worst(verdict, "imprecision");
@@ -659,8 +693,8 @@ function decide(input: DecisionInput): Decision {
   let told: Refutation | null = null;
   if (alternative !== null) {
     const difference = `${short(before)} frente a ${short(after)}`;
-    // Ahogar al rival acaba la partida en tablas: es la explicación, por encima de cualquier otra (H-13).
-    if (stalemates) why = `${capitalize(side(rival))} no están en jaque y no pueden mover ninguna pieza: eso es ahogado, y vale tablas. Con ${bestSan}, ${difference}.`;
+    // Acabar la partida en tablas es la explicación, por encima de cualquier otra (H-13, R-4).
+    if (draw !== null) why = `${drawRule(draw, rival)} Con ${bestSan}, ${difference}.`;
     else if (allowsMate && refutes !== null) [why, source, told] = [refutes.text, "mate", refutes];
     else if (lostAlready) [why, source] = [`Con ${bestSan} el mate tardaba más: ${lower(before.text)} frente a ${lower(after.text)}.`, "mate"];
     // Si lo que gana el rival tras la jugada pesa más que lo que gana la mejor, el motivo es la refutación.
@@ -694,7 +728,7 @@ function decide(input: DecisionInput): Decision {
   // 5. Frase del veredicto.
   let summary: string;
   if (playedMates) summary = "Da jaque mate.";
-  else if (stalemates) summary = `${san} ahoga al rey ${rival === "w" ? "blanco" : "negro"}: la partida acaba en tablas.`;
+  else if (draw !== null) summary = `${drawText(draw, san, rival)}: la partida acaba en tablas.`;
   else if (allowsMate) summary = `${san} permite mate en ${after.mate!.moves}.`;
   else if (lostAlready) {
     summary =
@@ -742,14 +776,43 @@ function sameMotive(bestMotive: Motive, best: MoveInfo, playedMotive: Motive, mo
   return difference === null ? `${head}, y Alfil Beta la prefiere por poco.` : `${head}, pero Alfil Beta la valora mejor (${difference}).`;
 }
 
-/** ¿Deja la jugada `uci` al rival sin jugadas y sin jaque? Deja `position` como estaba. */
-function stalematesRival(position: Position, uci: string): boolean {
-  const move = position.moveFromUci(uci);
-  if (move === null) return false;
-  position.makeMove(move);
-  const stalemate = position.status().kind === "stalemate";
+/** Clases de tablas en que puede acabar la partida con una jugada. */
+type Draw = Exclude<GameStatus["kind"], "ongoing" | "checkmate">;
+
+/** ¿Acaba la partida en tablas con la jugada `uci`? Cuáles, o `null`. Deja `position` como estaba. */
+function drawAfter(position: Position, uci: string): Draw | null {
+  position.makeMove(position.moveFromUci(uci)!);
+  const { kind } = position.status();
   position.unmakeMove();
-  return stalemate;
+  return kind === "ongoing" || kind === "checkmate" ? null : kind;
+}
+
+/** Qué ha pasado con la jugada: «Rg8 repite la posición por tercera vez». */
+function drawText(draw: Draw, san: string, rival: Color): string {
+  switch (draw) {
+    case "stalemate":
+      return `${san} ahoga al rey ${rival === "w" ? "blanco" : "negro"}`;
+    case "threefold-repetition":
+      return `${san} repite la posición por tercera vez`;
+    case "fifty-move":
+      return `Con ${san} van 50 jugadas sin capturas ni avances de peón`;
+    case "insufficient-material":
+      return `Tras ${san} no quedan piezas para dar mate`;
+  }
+}
+
+/** La regla que da las tablas, en una frase completa. */
+function drawRule(draw: Draw, rival: Color): string {
+  switch (draw) {
+    case "stalemate":
+      return `${capitalize(side(rival))} no están en jaque y no pueden mover ninguna pieza: eso es ahogado, y vale tablas.`;
+    case "threefold-repetition":
+      return "Cuando la misma posición sale tres veces, la partida es tablas.";
+    case "fifty-move":
+      return "Si cada bando juega 50 veces sin capturar ni mover un peón, la partida es tablas.";
+    case "insufficient-material":
+      return "Con las piezas que quedan ningún bando puede dar mate, y eso vale tablas.";
+  }
 }
 
 /** «las negras» → «Las negras». */
@@ -858,8 +921,9 @@ function deepen(position: Position, budget: DeepenBudget, options: SearchOptions
     if (result !== null && Math.abs(result.score) > MATE_BOUND && MATE_SCORE - Math.abs(result.score) < depth) break;
     const left = deadline === null ? null : deadline - clock();
     if (result !== null && left !== null && left <= 0) break;
-    const next = search(position, left === null || result === null ? { maxDepth: depth } : { maxDepth: depth, timeMs: left }, options);
-    if (result !== null && next.depth < depth) break; // el reloj cortó esta profundidad: vale la anterior
+    const limits = left === null || result === null ? { maxDepth: depth } : { maxDepth: depth, timeMs: left };
+    const next = search(position, limits, depth > budget.minDepth ? { ...options, maxNodes: MAX_DEEP_NODES } : options);
+    if (result !== null && next.depth < depth) break; // el reloj o los nodos cortaron esta profundidad: vale la anterior
     result = next;
     last = next.nodes;
     spent += next.nodes;
@@ -892,20 +956,21 @@ function scoreMove(position: Position, uci: string, limits: SearchLimits, option
   return scoreLine(position, uci, limits, options).score;
 }
 
-/** Puntuación de hacer `uci` y la línea que sigue (empezando por `uci`). Deja `position` como estaba. */
+/** Puntuación de hacer `uci` y la línea que sigue (empezando por `uci`), y la profundidad completada tras
+ * ella (sin límite si la jugada acaba la partida). Deja `position` como estaba. */
 function scoreLine(
   position: Position,
   uci: string,
   limits: SearchLimits,
   options: SearchOptions,
-): { score: number; line: readonly string[]; replyScore: number | null } {
+): { score: number; line: readonly string[]; replyScore: number | null; depth: number } {
   position.makeMove(position.moveFromUci(uci)!);
   try {
     const status = position.status();
-    if (status.kind === "checkmate") return { score: MATE_SCORE - 1, line: [uci], replyScore: null };
-    if (status.kind !== "ongoing") return { score: 0, line: [uci], replyScore: null }; // tablas
+    if (status.kind === "checkmate") return { score: MATE_SCORE - 1, line: [uci], replyScore: null, depth: Infinity };
+    if (status.kind !== "ongoing") return { score: 0, line: [uci], replyScore: null, depth: Infinity }; // tablas
     const reply = search(position, limits, options);
-    return { score: fromReply(reply.score), line: [uci, ...reply.pv], replyScore: reply.score };
+    return { score: fromReply(reply.score), line: [uci, ...reply.pv], replyScore: reply.score, depth: reply.depth };
   } finally {
     position.unmakeMove();
   }
@@ -919,7 +984,7 @@ function scoreLine(
 export function hintFor(game: CoachGame, options: AnalyzeOptions = {}): Hint {
   const position = replay(game);
   if (position.status().kind !== "ongoing") throw new CoachError("La partida ya ha terminado");
-  return hintForPosition(position, options.limits ?? COACH_LIMITS, options.now ? { now: options.now } : {});
+  return hintForPosition(position, options.limits ?? COACH_LIMITS, { exactRepetitions: true, ...(options.now ? { now: options.now } : {}) });
 }
 
 /** Jugadas (UCI) que dan mate ya. */
@@ -1005,9 +1070,19 @@ function winningCaptures(position: Position): CaptureFinding[] {
  * algo, un cambio igualado no es una pieza colgando. El intercambio estático
  * no ve clavadas ni amenazas; por eso cada candidata se confirma con el motor
  * (`confirm`, con la jugada hecha en `position`): si capturarla sale mal al
- * rival, no cuelga (H-07: 13.O-O y …Axe5). Deja `position` como estaba.
+ * rival, no cuelga (H-07: 13.O-O y …Axe5). Tampoco se avisa de la que se
+ * pierde igual con la mejor jugada (`alsoWithBest`, issue #108). Deja `position` como estaba.
  */
-function hangingPiece(position: Position, uci: string, color: Color, playedBalance: number, confirm: (captureUci: string) => boolean): Finding | null {
+function hangingPiece(position: Position, uci: string, color: Color, playedBalance: number, confirm: (captureUci: string) => boolean, alsoWithBest: (captureUci: string, gain: number) => boolean): Finding | null {
+  // `alsoWithBest` mira la posición de antes: se pregunta con la jugada deshecha.
+  const shared = (captureUci: string, gain: number): boolean => {
+    position.unmakeMove();
+    try {
+      return alsoWithBest(captureUci, gain);
+    } finally {
+      position.makeMove(position.moveFromUci(uci)!);
+    }
+  };
   const move = position.moveFromUci(uci)!;
   const to = move.to;
   position.makeMove(move);
@@ -1022,7 +1097,11 @@ function hangingPiece(position: Position, uci: string, color: Color, playedBalan
       if (gain >= MIN_GAIN) candidates.push({ square, gain });
     }
     candidates.sort((a, b) => b.gain - a.gain || (b.square === to ? 1 : 0) - (a.square === to ? 1 : 0));
-    const best = candidates.find((c) => confirm(moveToUci(cheapestCapture(position, c.square)!))) ?? null;
+    const best =
+      candidates.find((c) => {
+        const captureUci = moveToUci(cheapestCapture(position, c.square)!);
+        return confirm(captureUci) && !shared(captureUci, c.gain);
+      }) ?? null;
     if (best === null) return null;
 
     const piece = position.pieceAt(best.square)!.type;
