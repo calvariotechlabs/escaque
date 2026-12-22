@@ -160,10 +160,8 @@ describe("textos del bloque de las dos líneas", () => {
   });
 
   it("los textos son los del diseño", () => {
-    assert.equal(COACH_TEXT.linesTitle, "Líneas de Alfil Beta");
-    assert.equal(COACH_TEXT.playedLineName, "Línea de tu jugada");
-    assert.equal(COACH_TEXT.bestLineName, "Línea de la mejor jugada");
+    assert.equal(COACH_TEXT.playedLineName, "Tu jugada");
+    assert.equal(COACH_TEXT.bestLineName, "La mejor");
     assert.equal(COACH_TEXT.keyReply, " (respuesta clave)");
-    assert.equal(COACH_TEXT.linesNote, "Subrayada: la respuesta clave del rival, la que explica el «Por qué».");
   });
 });

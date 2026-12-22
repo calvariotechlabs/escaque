@@ -71,31 +71,25 @@ export function capturesDescription(color: Color, summary: Captures): string {
 }
 
 function rowMarkup(color: Color, summary: Captures): string {
-  const side = color === "w" ? "Blancas" : "Negras";
   const rival: Color = color === "w" ? "b" : "w";
-  const groups = capturedGroups(color === "w" ? summary.w : summary.b);
-  const pieces =
-    groups.length === 0
-      ? `<span class="capturas__nada">Ninguna</span>`
-      : groups.map(({ type, count }) => `<span class="capturas__grupo">${pieceMarkup(rival, type).repeat(count)}</span>`).join("");
-  const lead = summary.lead.color === color ? `<span class="capturas__ventaja" aria-hidden="true">+${summary.lead.points}</span>` : "<span></span>";
+  const pieces = capturedGroups(color === "w" ? summary.w : summary.b)
+    .map(({ type, count }) => pieceMarkup(rival, type).repeat(count))
+    .join("");
+  const lead = summary.lead.color === color ? `<span class="capturas__ventaja" aria-hidden="true">+${summary.lead.points}</span>` : "";
   return (
-    `<li class="capturas__fila"><span class="capturas__quien" aria-hidden="true"><span class="estado__turno estado__turno--${color}" aria-hidden="true"></span>${side}</span>` +
-    `<span class="capturas__piezas" aria-hidden="true">${pieces}</span>${lead}` +
+    `<li class="capturas__fila"><span class="capturas__piezas" aria-hidden="true">${pieces}</span>${lead}` +
     `<span class="oculto">${capturesDescription(color, summary)}</span></li>`
   );
 }
 
 /**
- * Contenido del panel «Capturas»: la lista de los dos bandos y, si hay capturas con el material
- * igualado, una nota. Sin ninguna captura, una sola línea «Ninguna todavía» (panel plegado, CAL-404). `bottom` es el bando que está abajo en el tablero: su fila va primero.
- * Marcado fijo salvo las piezas de `pieceMarkup`; no lleva `style` (CSP estricta).
+ * Contenido de «Capturas»: las piezas que ha capturado cada bando. `bottom` es el bando que está abajo en el
+ * tablero: su fila va primero. Marcado fijo salvo las piezas de `pieceMarkup`; no lleva `style` (CSP estricta).
  */
 export function capturesMarkup(summary: Captures, bottom: Color): string {
   const top: Color = bottom === "w" ? "b" : "w";
-  const any = [...CAPTURABLE].some((t) => summary.w[t as keyof CapturedCounts] + summary.b[t as keyof CapturedCounts] > 0);
-  // Plegado solo si no hay nada que contar: una coronación sin capturas ya da ventaja y se ve en su fila.
-  if (!any && summary.lead.color === null) return `<p class="capturas__vacio">Ninguna todavía</p>`;
-  const note = any && summary.lead.color === null ? `<p class="capturas__nota">Material igualado.</p>` : "";
-  return `<ul class="capturas__lista">${rowMarkup(bottom, summary)}${rowMarkup(top, summary)}</ul>${note}`;
+  const any = CAPTURABLE.some((t) => summary.w[t as keyof CapturedCounts] + summary.b[t as keyof CapturedCounts] > 0);
+  // Una coronación sin capturas ya da ventaja, y se enseña.
+  if (!any && summary.lead.color === null) return `<p class="solo-lector">Ninguna todavía.</p>`;
+  return `<ul class="capturas__lista" role="list">${rowMarkup(bottom, summary)}${rowMarkup(top, summary)}</ul>`;
 }

@@ -1,15 +1,76 @@
-<!-- @dsCard group="Paneles" height=720 subtitle="Veredicto, evaluación y avisos" -->
+<!-- @dsCard group="Paneles" height=1140 width=470 subtitle="Buena jugada, mejor jugada y error" -->
 <meta charset="utf-8">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;600&family=Space+Grotesk:wght@600&display=swap">
-<style>.col{padding:16px;max-width:420px}</style>
-<div class="col">
-<section class="coach" aria-labelledby="ct">
-<header class="coach__cab"><h2 class="coach__titulo" id="ct">Coach</h2><p class="coach__jugada">Jugada revisada: <span class="coach__san">4. Cf3</span></p></header>
-<p class="coach__veredicto coach__veredicto--grave" role="status"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2 18.5 17.5H1.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 7.5v5M10 14.6v.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span><strong>Error grave.</strong>Cf3 deja escapar el mate y deja la dama sin protección.</span></p>
-<p class="coach__mejor">Mejor jugada: <span class="coach__san">Dxf7#</span></p>
-<div><h3 class="coach__sub">Evaluación</h3>
-<dl class="coach__eval"><dt>Antes</dt><dd><span class="coach__valor">Mate en 1</span> para las blancas<div class="coach__barra" aria-hidden="true"><span style="width: 100%"></span></div></dd><dt>Después</dt><dd><span class="coach__valor">−5,8</span> a favor de las negras<div class="coach__barra" aria-hidden="true"><span style="width: 14%"></span></div></dd></dl>
-<p class="coach__leyenda">Valores en peones. La marca central es la igualdad; lo claro es ventaja blanca.</p></div>
-<ul class="coach__avisos" aria-label="Avisos del coach"><li class="coach__aviso"><h3 class="coach__aviso-titulo">Pieza colgando</h3><p>Tu dama de h5 está atacada por el caballo negro de f6 y no la defiende ninguna pieza.</p><button class="boton" type="button" aria-label="Ver en el tablero: dama colgando en h5">Ver en el tablero</button></li></ul>
-</section>
-</div>
+<style>.ejemplo+.ejemplo{margin-top:24px}.ds-piezas{display:grid;grid-template-columns:repeat(6,1fr)}.ds-piezas .casilla{aspect-ratio:1}</style>
+<svg id="escaque-defs" width="0" height="0" focusable="false" aria-hidden="true" class="oculto"><defs><linearGradient id="escaque-grad-blancas" x1="0" y1="0" x2="1" y2="1"><stop class="gw-0" offset="0"/><stop class="gw-1" offset="1"/></linearGradient><linearGradient id="escaque-grad-negras" x1="0" y1="0" x2="1" y2="1"><stop class="gb-0" offset="0"/><stop class="gb-1" offset=".5"/><stop class="gb-2" offset="1"/></linearGradient></defs></svg>
+<div class="ejemplo"><main id="pantalla-partida" class="partida con-tablero" data-panel="coach"><section id="coach" class="coach partida__coach" aria-labelledby="coach-titulo">
+    <h2 class="solo-lector" id="coach-titulo">Coach</h2>
+    
+    <p id="coach-veredicto" class="coach__veredicto coach__veredicto--vacio" role="status"></p>
+    <div id="coach-resumen" class="coach__resumen"><p class="coach__frase">El coach espera tu primera jugada.</p><p class="coach__texto">Cuando muevas, te dirá cómo ha ido y qué había mejor.</p></div>
+    
+    <div class="coach__acciones">
+      
+      <button id="coach-pista" class="boton" type="button">Dame una pista</button>
+    </div>
+    <div id="coach-pistas" class="pistas">
+      <h3 id="coach-pistas-titulo" class="titulo pistas__titulo">Pista</h3>
+      <p id="coach-pistas-nota" class="pistas__nota">Una idea para la jugada que te toca, sin decirte cuál es.</p>
+      <div aria-live="polite"></div>
+      
+      <div class="pistas__botones"><button id="coach-pistas-boton" class="boton boton--principal" type="button">Pedir pista 1 de 3</button><button id="coach-pistas-volver" class="boton" type="button">Volver al coach</button></div>
+    </div>
+  </section></main></div>
+<div class="ejemplo"><main id="pantalla-partida" class="partida con-tablero" data-panel="coach"><section id="coach" class="coach partida__coach" aria-labelledby="coach-titulo">
+    <h2 class="solo-lector" id="coach-titulo">Coach</h2>
+    <p id="coach-jugada" class="coach__jugada"><span class="oculto">Jugada revisada: </span>1… e5</p>
+    <p id="coach-veredicto" class="coach__veredicto" role="status"><span><strong>Buena jugada.</strong><span class="oculto"> Casi tan buena como la mejor: la diferencia es de 0,3 peones.</span></span></p>
+    <div id="coach-resumen" class="coach__resumen"><p class="coach__frase coach__mejor">Mejor era <span class="coach__san">Cf6</span>.</p><p class="coach__porque"><span class="oculto">Por qué: </span>Alfil Beta la prefiere por cómo quedan las piezas: en las líneas que ha mirado nadie gana material (+0,2 frente a +0,6).</p><div class="coach__eval coach__breve"><div><span class="coach__escaques" aria-hidden="true"><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="negra"></i><i class="negra"></i><i class="negra"></i><i class="negra"></i></span><span><span class="coach__valor">+0,6</span> a favor de las blancas</span></div></div><div class="coach__detalle"><ul class="lineas" role="list" aria-label="Cómo seguía la partida"><li class="linea linea--tuya"><span class="linea__nombre"><svg class="linea__marca" viewBox="0 0 28 12" aria-hidden="true" focusable="false"><path class="flecha flecha--tuya" d="M2 6H20"></path><path class="flecha-punta--tuya" d="M19.5 2.5 25.5 6l-6 3.5Z"></path></svg>Tu jugada</span><span class="coach__san linea__jugadas">1…&nbsp;e5</span></li><li class="linea linea--mejor"><span class="linea__nombre"><svg class="linea__marca" viewBox="0 0 28 12" aria-hidden="true" focusable="false"><path class="flecha flecha--mejor" d="M2 6H20"></path><path class="flecha-punta--mejor" d="M19 1.5 26 6l-7 4.5Z"></path></svg>La mejor</span><span class="coach__san linea__jugadas">1…&nbsp;Cf6 2.&nbsp;Cc3 d5 3.&nbsp;d3</span></li></ul><dl class="coach__eval"><div><dt>Antes</dt><dd><span class="coach__escaques" aria-hidden="true"><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="negra"></i><i class="negra"></i><i class="negra"></i><i class="negra"></i></span><span><span class="coach__valor">+0,2</span> a favor de las blancas</span></dd></div><div><dt>Después</dt><dd><span class="coach__escaques" aria-hidden="true"><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="negra"></i><i class="negra"></i><i class="negra"></i><i class="negra"></i></span><span><span class="coach__valor">+0,6</span> a favor de las blancas</span></dd></div></dl></div></div>
+    
+    <div class="coach__acciones">
+      <button id="coach-mejor" class="boton boton--principal" type="button">Ver la mejor: Cf6</button>
+      <button id="coach-pista" class="boton" type="button">Dame una pista</button>
+    </div>
+    <div id="coach-pistas" class="pistas">
+      <h3 id="coach-pistas-titulo" class="titulo pistas__titulo">Pista</h3>
+      <p id="coach-pistas-nota" class="pistas__nota">Una idea para la jugada que te toca, sin decirte cuál es.</p>
+      <div aria-live="polite"></div>
+      
+      <div class="pistas__botones"><button id="coach-pistas-boton" class="boton boton--principal" type="button">Pedir pista 1 de 3</button><button id="coach-pistas-volver" class="boton" type="button">Volver al coach</button></div>
+    </div>
+  </section></main></div>
+<div class="ejemplo"><main id="pantalla-partida" class="partida con-tablero" data-panel="mejor"><section id="coach" class="coach partida__coach" aria-labelledby="coach-titulo">
+    <h2 class="solo-lector" id="coach-titulo">Coach</h2>
+    <p id="coach-jugada" class="coach__jugada"><span class="oculto">Jugada revisada: </span>2… f6</p>
+    <p id="coach-veredicto" class="coach__veredicto" role="status"><span><strong>Imprecisión.</strong><span class="oculto"> Había una jugada mejor: la valoración baja 0,9 peones.</span></span></p>
+    <div id="coach-resumen" class="coach__resumen"><p class="coach__frase coach__mejor">Mejor era <span class="coach__san">Cc6</span>.</p><p class="coach__porque"><span class="oculto">Por qué: </span><span class="coach__san">Cc6</span> también pone a salvo el peón de e5, que estaba atacado por el caballo de f3, pero Alfil Beta la valora mejor (+0,4 frente a +1,3).</p><div class="coach__eval coach__breve"><div><span class="coach__escaques" aria-hidden="true"><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="negra"></i><i class="negra"></i><i class="negra"></i></span><span><span class="coach__valor">+1,3</span> a favor de las blancas</span></div></div><div class="coach__detalle"><ul class="lineas" role="list" aria-label="Cómo seguía la partida"><li class="linea linea--tuya"><span class="linea__nombre"><svg class="linea__marca" viewBox="0 0 28 12" aria-hidden="true" focusable="false"><path class="flecha flecha--tuya" d="M2 6H20"></path><path class="flecha-punta--tuya" d="M19.5 2.5 25.5 6l-6 3.5Z"></path></svg>Tu jugada</span><span class="coach__san linea__jugadas">2…&nbsp;f6</span></li><li class="linea linea--mejor"><span class="linea__nombre"><svg class="linea__marca" viewBox="0 0 28 12" aria-hidden="true" focusable="false"><path class="flecha flecha--mejor" d="M2 6H20"></path><path class="flecha-punta--mejor" d="M19 1.5 26 6l-7 4.5Z"></path></svg>La mejor</span><span class="coach__san linea__jugadas">2…&nbsp;Cc6 3.&nbsp;Cc3 Cf6 4.&nbsp;d4</span></li></ul><dl class="coach__eval"><div><dt>Antes</dt><dd><span class="coach__escaques" aria-hidden="true"><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="negra"></i><i class="negra"></i><i class="negra"></i><i class="negra"></i></span><span><span class="coach__valor">+0,4</span> a favor de las blancas</span></dd></div><div><dt>Después</dt><dd><span class="coach__escaques" aria-hidden="true"><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="negra"></i><i class="negra"></i><i class="negra"></i></span><span><span class="coach__valor">+1,3</span> a favor de las blancas</span></dd></div></dl></div></div>
+    
+    <div class="coach__acciones">
+      <button id="coach-mejor" class="boton boton--principal" type="button">Volver a la partida</button>
+      <button id="coach-pista" class="boton" type="button">Dame una pista</button>
+    </div>
+    <div id="coach-pistas" class="pistas">
+      <h3 id="coach-pistas-titulo" class="titulo pistas__titulo">Pista</h3>
+      <p id="coach-pistas-nota" class="pistas__nota">Una idea para la jugada que te toca, sin decirte cuál es.</p>
+      <div aria-live="polite"></div>
+      
+      <div class="pistas__botones"><button id="coach-pistas-boton" class="boton boton--principal" type="button">Pedir pista 1 de 3</button><button id="coach-pistas-volver" class="boton" type="button">Volver al coach</button></div>
+    </div>
+  </section></main></div>
+<div class="ejemplo"><main id="pantalla-partida" class="partida con-tablero" data-panel="coach"><section id="coach" class="coach partida__coach" aria-labelledby="coach-titulo">
+    <h2 class="solo-lector" id="coach-titulo">Coach</h2>
+    <p id="coach-jugada" class="coach__jugada"><span class="oculto">Jugada revisada: </span>4… Re7</p>
+    <p id="coach-veredicto" class="coach__veredicto" role="status"><span><strong>Mejor jugada.</strong></span></p>
+    <div id="coach-resumen" class="coach__resumen"><p class="coach__texto">Es la jugada que elige Alfil Beta.</p><div class="coach__eval coach__breve"><div><span class="coach__escaques" aria-hidden="true"><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="negra"></i><i class="negra"></i></span><span><span class="coach__valor">+2,8</span> a favor de las blancas</span></div></div></div>
+    
+    <div class="coach__acciones">
+      
+      <button id="coach-pista" class="boton" type="button">Dame una pista</button>
+    </div>
+    <div id="coach-pistas" class="pistas">
+      <h3 id="coach-pistas-titulo" class="titulo pistas__titulo">Pista</h3>
+      <p id="coach-pistas-nota" class="pistas__nota">Una idea para la jugada que te toca, sin decirte cuál es.</p>
+      <div aria-live="polite"></div>
+      
+      <div class="pistas__botones"><button id="coach-pistas-boton" class="boton boton--principal" type="button">Pedir pista 1 de 3</button><button id="coach-pistas-volver" class="boton" type="button">Volver al coach</button></div>
+    </div>
+  </section></main></div>

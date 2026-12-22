@@ -1,0 +1,58 @@
+/* Inicio: título, tablero que ya se juega, nivel, color y «Empezar partida» siempre a la vista (láminas «Inicio …»). */
+.inicio{display:flex;flex-wrap:wrap;align-content:flex-start}
+.inicio > *,.inicio__form > *{flex:0 0 100%}
+.inicio__form{display:contents}
+.inicio__titulo{padding:max(8px,calc(var(--m)*.12)) max(12px,calc(var(--m)*.24)) max(10px,calc(var(--m)*.2))}
+.grupo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.opcion{position:relative;display:flex;flex-direction:column;justify-content:center;min-height:max(48px,calc(var(--m)*1.3));padding:6px max(8px,calc(var(--m)*.24));background:var(--panel)}
+.grupo--color .opcion{min-height:max(48px,var(--m));background:var(--panel-2);color:var(--tinta-2)}
+.grupo .opcion:has(:checked){background:var(--acento);color:var(--sobre-acento)}
+.opcion:has(:focus-visible){outline:4px solid currentColor;outline-offset:-7px}
+.opcion__entrada{position:absolute;inset:0;z-index:1;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.opcion__tarjeta{display:flex;flex-direction:row-reverse;align-items:center;justify-content:space-between;gap:4px;font-weight:700}
+.grupo--nivel .opcion__nombre{font-size:max(1.125rem,calc(var(--m)*.3))}
+.opcion .icono-pieza{width:max(28px,calc(var(--m)*.6));height:max(28px,calc(var(--m)*.6))}
+.opcion__texto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.grupo--color .opcion__tarjeta{flex-direction:row;justify-content:flex-start;gap:max(6px,calc(var(--m)*.16))}
+.muestra-color{flex:none;width:max(16px,calc(var(--m)*.29));height:max(16px,calc(var(--m)*.29));border:max(2px,calc(var(--m)*.03)) solid currentColor}
+.muestra-color--w{background:#fff}
+.muestra-color--b{background:#15151a}
+.muestra-color--azar{background:linear-gradient(90deg,#fff 50%,#15151a 0)}
+/* Se queda pegado abajo mientras lo de encima no quepa en la pantalla. */
+.inicio__empezar{position:sticky;bottom:0;z-index:3;font-size:max(1.25rem,calc(var(--m)*.31))}
+.inicio__novato{flex:5 1 0}
+.inicio__dos{flex:3 1 0}
+.inicio__titulo:focus{outline:none}
+@media (max-width:359px){.opcion{padding:6px}.grupo--nivel .icono-pieza{display:none}}
+
+@media (min-width:700px) and (min-height:600px) and (max-aspect-ratio:1249/1000){
+  .inicio__tablero{flex:0 0 calc(var(--m)*8)}
+  .grupo--nivel{flex:0 0 calc(var(--m)*4);grid-template-columns:1fr;grid-template-rows:repeat(3,1fr)}
+}
+@media (min-width:700px) and (min-height:600px) and (max-aspect-ratio:1249/1000),(min-width:1000px) and (min-height:600px) and (min-aspect-ratio:5/4){
+  .grupo--nivel .opcion{justify-content:space-between;padding:max(10px,calc(var(--m)*.2)) max(10px,calc(var(--m)*.24))}
+  .grupo--nivel .opcion__texto{position:static;width:auto;height:auto;clip-path:none;font-size:max(1rem,calc(var(--m)*.18));line-height:1.25}
+  .grupo--nivel .opcion__tarjeta{align-items:flex-start}
+}
+@media (min-width:1000px) and (min-height:600px) and (min-aspect-ratio:5/4){
+  .inicio{display:grid;grid-template-columns:repeat(6,var(--m)) calc(var(--hueco)*var(--m)) calc(var(--m)*8) minmax(0,1fr);grid-template-rows:minmax(calc(var(--m)*3),auto) minmax(calc(var(--m)*2),auto) repeat(3,minmax(var(--m),auto))}
+  .inicio > *,.inicio__form > *{grid-column:1/7}
+  .inicio__titulo{align-self:center}
+  .inicio .inicio__tablero{grid-area:1/8/6/9}
+  .grupo--nivel{grid-row:2}
+  .grupo--color{grid-row:3}
+  .inicio .inicio__empezar{grid-row:4}
+  .inicio .inicio__novato{grid-area:5/1/6/5}
+  .inicio .inicio__dos{grid-area:5/5/6/7}
+  .inicio__novato[hidden] + .inicio__dos{grid-column:1/7}
+  .inicio #aviso-instalar:not(:empty){grid-row:6;grid-column:1/-1}
+}
+@media (orientation:landscape) and (min-width:480px) and (max-height:599.98px),(min-width:480px) and (min-aspect-ratio:5/4) and (max-width:999.98px){
+  .inicio__tablero{position:absolute}
+  .opcion{min-height:max(48px,calc(var(--m)*1.2))}
+}
+@media (orientation:landscape) and (min-width:480px) and (max-height:599.98px) and (max-width:780px),(min-width:480px) and (min-aspect-ratio:5/4) and (max-width:780px){
+  .opcion{padding:6px}
+  .grupo .icono-pieza{display:none}
+  .grupo--color .opcion__tarjeta{gap:5px}
+}

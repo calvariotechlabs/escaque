@@ -65,10 +65,10 @@ describe("lección «El tablero»", () => {
       await page.goto(base + "/?limpiar#/jugar");
       await page.eval(`localStorage.clear()`);
       await page.goto(base + `/?leccion=${width}x${height}#/lecciones/el-tablero`);
-      await page.waitFor(`!document.getElementById('pantalla-leccion').hidden && document.querySelector('#leccion-tablero .tablero__columnas')`, { what: "la lección" });
+      await page.waitFor(`!document.getElementById('pantalla-leccion').hidden && document.querySelector('#leccion-tablero [data-square=h1]')`, { what: "la lección" });
       const m = await page.eval(`(() => {
         const r = (s) => { const e = document.querySelector(s); const b = e.getBoundingClientRect(); return { top: b.top, bottom: b.bottom, left: b.left, right: b.right }; };
-        return { scrollY: window.scrollY, h: window.innerHeight, w: window.innerWidth, columnas: r('#leccion-tablero .tablero__columnas'), objetivo: r('.objetivo'), tablero: r('#leccion-tablero .tablero__rejilla'), como: r('#leccion-como'), turno: document.getElementById('leccion-estado-texto').textContent, turnoEnObjetivo: Boolean(document.querySelector('.objetivo #leccion-estado-texto')), scrollW: document.documentElement.scrollWidth };
+        return { scrollY: window.scrollY, h: window.innerHeight, w: window.innerWidth, columnas: r('#leccion-tablero [data-square=h1] .coord--columna'), objetivo: r('.objetivo'), tablero: r('#leccion-tablero .tablero__rejilla'), como: r('#leccion-como'), turno: document.getElementById('leccion-estado-texto').textContent, turnoEnObjetivo: Boolean(document.querySelector('.objetivo #leccion-estado-texto')), scrollW: document.documentElement.scrollWidth };
       })()`);
       assert.equal(m.scrollY, 0);
       assert.ok(m.columnas.bottom <= m.h, `las letras a-h (hasta ${Math.round(m.columnas.bottom)}) caben en ${m.h} px de alto`);
@@ -78,7 +78,8 @@ describe("lección «El tablero»", () => {
       assert.ok(m.tablero.right - m.tablero.left >= 280, `el tablero mide al menos 280 px (${Math.round(m.tablero.right - m.tablero.left)})`);
       assert.ok(m.como.bottom > m.como.top, "«Cómo se mueve» sigue visible en la página");
       assert.ok(m.scrollW <= m.w, "sin desplazamiento horizontal");
-      if (width >= 860) assert.ok(m.objetivo.left >= m.tablero.right, "en pantallas anchas el objetivo va a la derecha del tablero");
+      if (width >= 1000) assert.ok(m.objetivo.right <= m.tablero.left + 1, "en pantallas anchas el objetivo va a la izquierda del tablero");
+      else if (width >= 700) assert.ok(m.objetivo.left >= m.tablero.right - 1, "en tablet vertical va a su derecha");
       else assert.ok(m.objetivo.bottom <= m.tablero.top + 1, "en pantallas estrechas el objetivo va sobre el tablero");
     });
   }

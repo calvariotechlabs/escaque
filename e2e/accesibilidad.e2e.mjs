@@ -84,10 +84,7 @@ async function moveByKeyboard(page, from, to) {
 async function startTwoPlayers(page) {
   await page.goto(base + "/#/jugar"); // perfil de Chrome nuevo: sin partida guardada
   await page.waitFor(`!document.getElementById('pantalla-ajustes').hidden`, { what: "pantalla de ajustes" });
-  await tabTo(page, `e.name === 'modo' && e.type === 'radio'`);
-  await page.press("ArrowUp"); // «Dos jugadores» (el grupo de radios se maneja con flechas)
-  await page.waitFor(`document.getElementById('modo-dos').checked`);
-  await tabTo(page, `e.type === 'submit'`);
+  await tabTo(page, `e.id === 'dos-jugadores'`);
   await page.press("Enter");
   await page.waitFor(`!document.getElementById('pantalla-partida').hidden`, { what: "pantalla de partida" });
 }

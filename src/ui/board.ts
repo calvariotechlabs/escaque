@@ -1,4 +1,4 @@
-// Tablero estático: pinta una posición (colocación de la FEN) con coordenadas.
+// Tablero estático: pinta una posición (colocación de la FEN) con las coordenadas dentro de las casillas.
 // No gestiona jugadas ni eventos: la interacción se monta encima de `BoardView`.
 import { FenError } from "../core/index.js";
 import type { Color, PieceType } from "../core/index.js";
@@ -138,8 +138,13 @@ export function boardModel(fen: string, orientation: Color = "w"): SquareModel[]
   return squares;
 }
 
-const ROW_ORDER = (orientation: Color): number[] => (orientation === "w" ? [7, 6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7]);
-const COL_ORDER = (orientation: Color): number[] => (orientation === "w" ? [0, 1, 2, 3, 4, 5, 6, 7] : [7, 6, 5, 4, 3, 2, 1, 0]);
+/** Coordenadas que se escriben dentro de una casilla: la fila en la primera columna y la letra en la última fila. */
+export const coordsOf =
+  (orientation: Color) =>
+  (square: Pick<SquareModel, "file" | "rank">): { readonly rank: string | null; readonly file: string | null } => ({
+    rank: square.file === (orientation === "w" ? 0 : 7) ? String(square.rank + 1) : null,
+    file: square.rank === (orientation === "w" ? 0 : 7) ? FILES[square.file]! : null,
+  });
 
 /**
  * Marcado del tablero. Todo el contenido sale de constantes y de enumeraciones
@@ -148,6 +153,7 @@ const COL_ORDER = (orientation: Color): number[] => (orientation === "w" ? [0, 1
  */
 function boardHtml(fen: string, orientation: Color): string {
   const squares = boardModel(fen, orientation);
+  const coords = coordsOf(orientation);
   let rows = "";
   for (let r = 0; r < 8; r++) {
     let cells = "";
@@ -155,17 +161,16 @@ function boardHtml(fen: string, orientation: Color): string {
       const sq = squares[8 * r + c]!;
       const tone = sq.light ? "clara" : "oscura";
       const svg = sq.piece ? pieceMarkup(sq.piece.color, sq.piece.type) : "";
-      cells += `<div class="casilla casilla--${tone}" role="gridcell" data-square="${sq.name}" aria-label="${sq.label}">${svg}</div>`;
+      const at = coords(sq);
+      const rank = at.rank === null ? "" : `<span class="coord coord--fila" aria-hidden="true">${at.rank}</span>`;
+      const file = at.file === null ? "" : `<span class="coord coord--columna" aria-hidden="true">${at.file}</span>`;
+      cells += `<div class="casilla casilla--${tone}" role="gridcell" data-square="${sq.name}" aria-label="${sq.label}">${rank}${file}${svg}</div>`;
     }
     rows += `<div class="tablero__fila" role="row">${cells}</div>`;
   }
-  const ranks = ROW_ORDER(orientation).map((r) => `<span>${r + 1}</span>`).join("");
-  const files = COL_ORDER(orientation).map((f) => `<span>${FILES[f]}</span>`).join("");
   const side = orientation === "w" ? "blancas" : "negras";
   return (
-    `<div class="tablero__rejilla" role="grid" aria-label="Tablero de ajedrez, visto desde las ${side}">${rows}</div>` +
-    `<div class="tablero__rangos" aria-hidden="true">${ranks}</div>` +
-    `<div class="tablero__columnas" aria-hidden="true">${files}</div>`
+    `<div class="tablero__rejilla" role="grid" aria-label="Tablero de ajedrez, visto desde las ${side}">${rows}</div>`
   );
 }
 
@@ -216,6 +221,9 @@ export function createBoard(container: HTMLElement, options: BoardOptions = {}):
   };
 
   const draw = (): void => {
+    // Las casillas se crean de nuevo: si el foco estaba en una, vuelve a la misma (al contestar la máquina se perdía).
+    const active = doc.activeElement as HTMLElement | null;
+    const focused = active !== null && element.contains(active) ? active.dataset["square"] : undefined;
     element.dataset["orientation"] = orientation;
     element.innerHTML = boardHtml(fen, orientation);
     drawArrows();
@@ -228,6 +236,15 @@ export function createBoard(container: HTMLElement, options: BoardOptions = {}):
       baseLabels.set(name, el.getAttribute("aria-label") ?? name);
     }
     applyMarks();
+    const cell = focused === undefined ? undefined : cells.get(focused);
+    if (cell === undefined) return;
+    cell.tabIndex = 0; // quien usa el tablero ajusta después cuál entra en el orden de tabulación
+    // Es el mismo foco de antes, no uno nuevo: quien escucha `focusin` para seguir al usuario no debe enterarse,
+    // o pisaría la casilla a la que la jugada acaba de llevar el foco.
+    const hush = (event: Event): void => event.stopPropagation();
+    element.addEventListener("focusin", hush, { capture: true });
+    cell.focus({ preventScroll: true });
+    element.removeEventListener("focusin", hush, { capture: true });
   };
   draw();
 

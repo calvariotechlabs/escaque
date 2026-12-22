@@ -84,10 +84,7 @@ async function moveByKeyboard(page, from, to) {
 async function startTwoPlayers(page) {
   await page.goto(base + "/#/jugar"); // perfil de Chrome nuevo: sin partida guardada
   await page.waitFor(`!document.getElementById('pantalla-ajustes').hidden`, { what: "pantalla de ajustes" });
-  await tabTo(page, `e.name === 'modo' && e.type === 'radio'`);
-  await page.press("ArrowUp"); // «Dos jugadores» (el grupo de radios se maneja con flechas)
-  await page.waitFor(`document.getElementById('modo-dos').checked`);
-  await tabTo(page, `e.type === 'submit'`);
+  await tabTo(page, `e.id === 'dos-jugadores'`);
   await page.press("Enter");
   await page.waitFor(`!document.getElementById('pantalla-partida').hidden`, { what: "pantalla de partida" });
 }
@@ -97,10 +94,8 @@ const H03 = [["e2", "e4"], ["e7", "e5"], ["f1", "c4"], ["b8", "c6"], ["d1", "h5"
 /** Lo que enseña el bloque de las dos líneas. */
 const lines = (page) =>
   page.eval(`(() => {
-    const box = document.querySelector('#coach .coach__lineas');
-    if (box === null) return null;
-    const title = box.querySelector('h3');
-    const list = box.querySelector('ul');
+    const list = document.querySelector('#coach .lineas');
+    if (list === null) return null;
     const items = [...list.children].map((li) => ({
       name: li.querySelector('.linea__nombre').textContent,
       moves: li.querySelector('.linea__jugadas').textContent,
@@ -108,15 +103,12 @@ const lines = (page) =>
       marks: li.querySelectorAll('svg[aria-hidden="true"]').length,
     }));
     return {
-      title: title.textContent,
-      labelled: list.getAttribute('aria-labelledby') === title.id && title.id !== '',
+      name: list.getAttribute('aria-label'),
       role: list.getAttribute('role'),
       items,
-      note: box.querySelector('.linea__nota').textContent,
-      buttons: box.querySelectorAll('button, a, [tabindex]').length,
-      single: document.querySelector('#coach .coach__linea') !== null,
-      live: box.closest('[aria-live], [role="status"]') !== null,
-      underline: getComputedStyle(box.querySelector('.linea__clave')).textDecorationLine,
+      buttons: list.querySelectorAll('button, a, [tabindex]').length,
+      live: list.closest('[aria-live], [role="status"]') !== null,
+      underline: getComputedStyle(list.querySelector('.linea__clave')).textDecorationLine,
       overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
     };
   })()`);
@@ -127,28 +119,26 @@ describe("coach: las dos líneas de extremo a extremo", () => {
     page = await browser.newPage();
     await startTwoPlayers(page);
     for (const [from, to] of H03) await moveByKeyboard(page, from, to);
-    await page.waitFor(`document.querySelector('#coach .coach__alternativa')`, { what: "bloque de la alternativa", timeout: 20000 });
+    await page.waitFor(`document.querySelector('#coach-mejor:not([hidden])')`, { what: "botón «Ver la mejor»", timeout: 20000 });
+    await page.eval(`document.getElementById('coach-mejor').click()`);
   });
 
-  test("el «Por qué» cuenta la respuesta del rival y salen las dos líneas", async () => {
+  test("el coach cuenta la respuesta del rival y salen las dos líneas", async () => {
     const why = await page.eval(`document.querySelector('#coach .coach__porque').textContent`);
     assert.match(why, /^Por qué: Tras Dg5, las negras /);
     const l = await lines(page);
     assert.ok(l !== null, "no hay bloque de dos líneas");
-    assert.equal(l.title, "Líneas de Alfil Beta");
-    assert.equal(l.single, false);
+    assert.equal(l.name, "Cómo seguía la partida");
     assert.equal(l.items.length, 2);
-    assert.equal(l.items[0].name, "Línea de tu jugada");
+    assert.equal(l.items[0].name, "Tu jugada");
     assert.match(l.items[0].moves, /^4\. Dg5 Dxg5 \(respuesta clave\)/);
     assert.equal(l.items[0].key, "Dxg5 (respuesta clave)");
-    assert.equal(l.items[1].name, "Línea de la mejor jugada");
+    assert.equal(l.items[1].name, "La mejor");
     assert.match(l.items[1].moves, /^4\. \S+/);
-    assert.equal(l.note, "Subrayada: la respuesta clave del rival, la que explica el «Por qué».");
   });
 
   test("accesibilidad: lista con nombre, marcas decorativas, subrayado, sin controles nuevos ni región viva", async () => {
     const l = await lines(page);
-    assert.equal(l.labelled, true);
     assert.equal(l.role, "list");
     assert.deepEqual(l.items.map((i) => i.marks), [1, 1]);
     assert.equal(l.buttons, 0);
@@ -159,7 +149,7 @@ describe("coach: las dos líneas de extremo a extremo", () => {
 
   test("a 390 px de ancho no hay desplazamiento horizontal", async () => {
     await page.call("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
-    await page.waitFor(`document.querySelector('#coach .coach__lineas')`);
+    await page.waitFor(`document.querySelector('#coach .lineas')`);
     const l = await lines(page);
     assert.equal(l.overflow, false);
   });

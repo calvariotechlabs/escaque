@@ -1,9 +1,14 @@
-<!-- @dsCard group="Paneles" height=420 subtitle="Has ganado, has perdido y tablas" -->
+<!-- @dsCard group="Paneles" height=445 width=470 subtitle="Has ganado y has perdido" -->
 <meta charset="utf-8">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;600&family=Space+Grotesk:wght@600&display=swap">
-<style>.col{display:flex;flex-direction:column;gap:16px;padding:16px;max-width:420px}</style>
-<div class="col">
-<section class="resultado" role="status" aria-labelledby="r1"><h2 class="resultado__titulo" id="r1">Has ganado.</h2><p class="resultado__texto">Jaque mate. Ganan las blancas.</p><button class="boton boton--principal" type="button">Revancha</button></section>
-<section class="resultado" role="status" aria-labelledby="r2"><h2 class="resultado__titulo" id="r2">Has perdido.</h2><p class="resultado__texto">Jaque mate. Ganan las negras.</p><button class="boton boton--principal" type="button">Revancha</button></section>
-<section class="resultado" role="status" aria-labelledby="r3"><h2 class="resultado__titulo" id="r3">Tablas.</h2><p class="resultado__texto">Tablas por ahogado.</p><button class="boton boton--principal" type="button">Revancha</button></section>
-</div>
+<style>.ejemplo+.ejemplo{margin-top:24px}.ds-piezas{display:grid;grid-template-columns:repeat(6,1fr)}.ds-piezas .casilla{aspect-ratio:1}</style>
+<svg id="escaque-defs" width="0" height="0" focusable="false" aria-hidden="true" class="oculto"><defs><linearGradient id="escaque-grad-blancas" x1="0" y1="0" x2="1" y2="1"><stop class="gw-0" offset="0"/><stop class="gw-1" offset="1"/></linearGradient><linearGradient id="escaque-grad-negras" x1="0" y1="0" x2="1" y2="1"><stop class="gb-0" offset="0"/><stop class="gb-1" offset=".5"/><stop class="gb-2" offset="1"/></linearGradient></defs></svg>
+<div class="ejemplo"><main id="pantalla-partida" class="partida con-tablero" data-panel="coach"><div class="partida__estado"><section id="resultado" class="resultado" role="status" aria-labelledby="resultado-titulo">
+      <div class="resultado__texto"><p id="resultado-antetitulo" class="resultado__antetitulo">Victoria</p><h2 id="resultado-titulo" class="titular">Has ganado.</h2><p id="resultado-texto">Jaque mate. Ganan las blancas.</p><span id="resultado-confeti" class="confeti" aria-hidden="true"></span></div>
+      <button id="repasar" class="bloque bloque--acento" type="button">Repasar la partida</button>
+      <button id="revancha" class="bloque bloque--fuerte" type="button">Revancha</button>
+    </section></div></main></div>
+<div class="ejemplo"><main id="pantalla-partida" class="partida con-tablero" data-panel="coach"><div class="partida__estado"><section id="resultado" class="resultado" role="status" aria-labelledby="resultado-titulo">
+      <div class="resultado__texto"><p id="resultado-antetitulo" class="resultado__antetitulo">Derrota</p><h2 id="resultado-titulo" class="titular">Has perdido.</h2><p id="resultado-texto">Jaque mate. Ganan las negras. En el repaso verás dónde cambió la partida.</p><span id="resultado-confeti" class="confeti" aria-hidden="true"></span></div>
+      <button id="repasar" class="bloque bloque--acento" type="button">Repasar la partida</button>
+      <button id="revancha" class="bloque bloque--fuerte" type="button">Revancha</button>
+    </section></div></main></div>

@@ -1,7 +1,7 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { FenError, Position, START_FEN } from "../src/core/index.js";
-import { boardModel, parsePlacement, squareName } from "../src/ui/board.js";
+import { boardModel, coordsOf, parsePlacement, squareName } from "../src/ui/board.js";
 
 describe("parsePlacement", () => {
   test("lee la posición inicial: 32 piezas en su sitio", () => {
@@ -79,5 +79,19 @@ describe("boardModel", () => {
     const names = new Set(boardModel(START_FEN).map((s) => s.name));
     assert.equal(names.size, 64);
     assert.ok(names.has(squareName(0, 0)) && names.has(squareName(7, 7)));
+  });
+});
+
+describe("coordenadas dentro de las casillas", () => {
+  test("la fila va en la primera columna y la letra en la última fila, según quién esté abajo", () => {
+    const white = boardModel(START_FEN).map(coordsOf("w"));
+    assert.deepEqual(white[0], { rank: "8", file: null });
+    assert.deepEqual(white[56], { rank: "1", file: "a" });
+    assert.deepEqual(white[63], { rank: null, file: "h" });
+    assert.deepEqual(white[9], { rank: null, file: null });
+    const black = boardModel(START_FEN, "b").map(coordsOf("b"));
+    assert.deepEqual(black[0], { rank: "1", file: null });
+    assert.deepEqual(black[56], { rank: "8", file: "h" });
+    assert.deepEqual(black[63], { rank: null, file: "a" });
   });
 });

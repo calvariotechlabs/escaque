@@ -1,24 +1,21 @@
-<!-- @dsCard group="Paneles" height=520 subtitle="Modo, nivel y color de la partida" -->
+<!-- @dsCard group="Paneles" height=250 width=470 subtitle="Nivel, color y empezar" -->
 <meta charset="utf-8">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;600&family=Space+Grotesk:wght@600&display=swap">
-<style>.col{padding:16px;max-width:420px}</style>
-<div class="col">
-<form class="ajustes">
-<fieldset class="grupo">
-<legend class="grupo__leyenda">Nivel</legend>
-<div class="opciones">
-<div class="opcion"><input class="opcion__entrada" type="radio" name="nivel" id="nivel-facil" value="facil"><label class="opcion__tarjeta" for="nivel-facil"><span class="opcion__nombre">Fácil</span><span class="opcion__texto">Elige jugadas con algo de azar. Para empezar.</span></label></div>
-<div class="opcion"><input class="opcion__entrada" type="radio" name="nivel" id="nivel-medio" value="medio" checked><label class="opcion__tarjeta" for="nivel-medio"><span class="opcion__nombre">Medio</span><span class="opcion__texto">Mira unas jugadas por delante y responde en menos de medio segundo.</span></label></div>
-<div class="opcion"><input class="opcion__entrada" type="radio" name="nivel" id="nivel-dificil" value="dificil"><label class="opcion__tarjeta" for="nivel-dificil"><span class="opcion__nombre">Difícil</span><span class="opcion__texto">Piensa cerca de un segundo y cuida sus piezas.</span></label></div>
-</div>
-</fieldset>
-<fieldset class="grupo">
-<legend class="grupo__leyenda">Tu color</legend>
-<div class="opciones">
-<div class="opcion"><input class="opcion__entrada" type="radio" name="color" id="color-blancas" value="blancas" checked><label class="opcion__tarjeta" for="color-blancas"><span class="opcion__nombre"><span class="estado__turno estado__turno--w" aria-hidden="true"></span>Blancas</span><span class="opcion__texto">Mueves primero.</span></label></div>
-<div class="opcion"><input class="opcion__entrada" type="radio" name="color" id="color-negras" value="negras"><label class="opcion__tarjeta" for="color-negras"><span class="opcion__nombre"><span class="estado__turno estado__turno--b" aria-hidden="true"></span>Negras</span><span class="opcion__texto">Mueve primero la máquina.</span></label></div>
-<div class="opcion"><input class="opcion__entrada" type="radio" name="color" id="color-azar" value="azar"><label class="opcion__tarjeta" for="color-azar"><span class="opcion__nombre"><span class="estado__turno estado__turno--azar" aria-hidden="true"></span>Al azar</span><span class="opcion__texto">Se decide al empezar.</span></label></div>
-</div>
-</fieldset>
-</form>
-</div>
+<style>.ejemplo+.ejemplo{margin-top:24px}.ds-piezas{display:grid;grid-template-columns:repeat(6,1fr)}.ds-piezas .casilla{aspect-ratio:1}</style>
+<svg id="escaque-defs" width="0" height="0" focusable="false" aria-hidden="true" class="oculto"><defs><linearGradient id="escaque-grad-blancas" x1="0" y1="0" x2="1" y2="1"><stop class="gw-0" offset="0"/><stop class="gw-1" offset="1"/></linearGradient><linearGradient id="escaque-grad-negras" x1="0" y1="0" x2="1" y2="1"><stop class="gb-0" offset="0"/><stop class="gb-1" offset=".5"/><stop class="gb-2" offset="1"/></linearGradient></defs></svg>
+<main id="pantalla-ajustes" class="inicio con-tablero" aria-labelledby="titulo-ajustes"><form id="ajustes" class="inicio__form">
+    <fieldset id="grupo-nivel" class="grupo grupo--nivel">
+      <legend class="solo-lector">Nivel de Alfil Beta</legend>
+      <div class="opcion"><input class="opcion__entrada" type="radio" name="nivel" id="nivel-facil" value="facil" aria-describedby="nivel-facil-d"><label class="opcion__tarjeta" for="nivel-facil"><svg class="icono-pieza" viewBox="0 0 80 80" aria-hidden="true" focusable="false"><g fill="currentColor"><path d="M22 60A18 22 0 0 1 58 60Z"></path><circle cx="40" cy="28" r="12"></circle><path d="M14 60h52v12H14z"></path></g></svg><span class="opcion__nombre">Fácil</span></label><p class="opcion__texto" id="nivel-facil-d">Juega con algo de azar</p></div>
+      <div class="opcion"><input class="opcion__entrada" type="radio" name="nivel" id="nivel-medio" value="medio" aria-describedby="nivel-medio-d" checked=""><label class="opcion__tarjeta" for="nivel-medio"><svg class="icono-pieza" viewBox="0 0 80 80" aria-hidden="true" focusable="false"><g fill="currentColor"><path fill-rule="evenodd" d="M40 6C59 22 62 40 52 50L50 60H30L28 50C18 40 21 22 40 6ZM47 22L31 40L36 45L52 27Z"></path><path d="M14 60h52v12H14z"></path></g></svg><span class="opcion__nombre">Medio</span></label><p class="opcion__texto" id="nivel-medio-d">Mira unas jugadas por delante</p></div>
+      <div class="opcion"><input class="opcion__entrada" type="radio" name="nivel" id="nivel-dificil" value="dificil" aria-describedby="nivel-dificil-d"><label class="opcion__tarjeta" for="nivel-dificil"><svg class="icono-pieza" viewBox="0 0 80 80" aria-hidden="true" focusable="false"><g fill="currentColor"><path d="M9 18L26 36L40 9L54 36L71 18L61 60H19Z"></path><circle cx="9" cy="16" r="5"></circle><circle cx="40" cy="8" r="5"></circle><circle cx="71" cy="16" r="5"></circle><path d="M14 60h52v12H14z"></path></g></svg><span class="opcion__nombre">Difícil</span></label><p class="opcion__texto" id="nivel-dificil-d">Piensa cerca de un segundo</p></div>
+    </fieldset>
+    <fieldset id="grupo-color" class="grupo grupo--color">
+      <legend class="solo-lector">Tu color</legend>
+      <div class="opcion"><input class="opcion__entrada" type="radio" name="color" id="color-blancas" value="blancas" aria-describedby="color-blancas-d" checked=""><label class="opcion__tarjeta" for="color-blancas"><span class="muestra-color muestra-color--w" aria-hidden="true"></span><span class="opcion__nombre">Blancas</span></label><p class="opcion__texto" id="color-blancas-d">Mueves primero.</p></div>
+      <div class="opcion"><input class="opcion__entrada" type="radio" name="color" id="color-negras" value="negras" aria-describedby="color-negras-d"><label class="opcion__tarjeta" for="color-negras"><span class="muestra-color muestra-color--b" aria-hidden="true"></span><span class="opcion__nombre">Negras</span></label><p class="opcion__texto" id="color-negras-d">Mueve primero la máquina.</p></div>
+      <div class="opcion"><input class="opcion__entrada" type="radio" name="color" id="color-azar" value="azar" aria-describedby="color-azar-d"><label class="opcion__tarjeta" for="color-azar"><span class="muestra-color muestra-color--azar" aria-hidden="true"></span><span class="opcion__nombre">Al azar</span></label><p class="opcion__texto" id="color-azar-d">Se decide al empezar.</p></div>
+    </fieldset>
+    <button id="empezar-partida" class="bloque bloque--fuerte inicio__empezar" type="submit">Empezar partida</button>
+    <a id="aviso-novato" class="bloque bloque--turno inicio__novato" href="#">¿Primera vez? Aprende en nueve lecciones cortas</a>
+    <button id="dos-jugadores" class="bloque bloque--panel inicio__dos" type="submit" name="modo" value="dos">Dos jugadores</button>
+  </form></main>

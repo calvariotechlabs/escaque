@@ -78,9 +78,9 @@ describe("capturesMarkup", () => {
 
   it("pone primero la fila del bando que está abajo en el tablero", () => {
     const abajoBlancas = capturesMarkup(sample, "w");
-    assert.ok(abajoBlancas.indexOf("Blancas</span>") < abajoBlancas.indexOf("Negras</span>"));
+    assert.ok(abajoBlancas.indexOf("Blancas han") < abajoBlancas.indexOf("Negras han"));
     const abajoNegras = capturesMarkup(sample, "b");
-    assert.ok(abajoNegras.indexOf("Negras</span>") < abajoNegras.indexOf("Blancas</span>"));
+    assert.ok(abajoNegras.indexOf("Negras han") < abajoNegras.indexOf("Blancas han"));
   });
 
   it("dibuja las piezas capturadas del color rival, decorativas, y el texto oculto de cada fila", () => {
@@ -98,33 +98,23 @@ describe("capturesMarkup", () => {
     assert.ok(html.includes('<span class="capturas__ventaja" aria-hidden="true">+2</span>'));
   });
 
-  it("sin capturas queda plegado en una línea: «Ninguna todavía», sin filas ni nota (CAL-404)", () => {
-    const html = capturesMarkup(captureSummary([]), "w");
-    assert.equal(html, '<p class="capturas__vacio">Ninguna todavía</p>');
+  it("sin capturas no se ve nada, pero se lee", () => {
+    assert.equal(capturesMarkup(captureSummary([]), "w"), '<p class="solo-lector">Ninguna todavía.</p>');
   });
 
-  it("una coronación sin capturas no pliega el panel: la ventaja se ve y se lee", () => {
+  it("una coronación sin capturas no deja el panel vacío: la ventaja se ve y se lee", () => {
     const html = capturesMarkup(captureSummary([move("w", null, "q")]), "w");
-    assert.ok(!html.includes("capturas__vacio"));
+    assert.ok(!html.includes("Ninguna todavía"));
     assert.ok(html.includes('<span class="capturas__ventaja" aria-hidden="true">+8</span>'));
   });
 
-  it("con capturas e igualdad lo dice en una nota", () => {
-    const html = capturesMarkup(captureSummary([move("w", "n"), move("b", "b")]), "w");
-    assert.ok(html.includes('<p class="capturas__nota">Material igualado.</p>'));
-    assert.ok(!html.includes("capturas__ventaja"));
+  it("con capturas e igualdad no hay ventaja que enseñar", () => {
+    assert.ok(!capturesMarkup(captureSummary([move("w", "n"), move("b", "b")]), "w").includes("capturas__ventaja"));
   });
 
   it("no lleva atributos style ni scripts (CSP estricta)", () => {
     const html = capturesMarkup(sample, "w");
     assert.ok(!/\sstyle\s*=/i.test(html));
     assert.ok(!/<script|on\w+\s*=|javascript:/i.test(html));
-  });
-});
-
-describe("capturesMarkup y lectores de pantalla", () => {
-  it("el nombre visible del bando no se lee dos veces: lo dice el texto oculto de la fila", () => {
-    const html = capturesMarkup(captureSummary([move("w", "p")]), "w");
-    assert.equal((html.match(/class="capturas__quien" aria-hidden="true"/g) ?? []).length, 2);
   });
 });

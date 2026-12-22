@@ -117,7 +117,7 @@ async function startTwoPlayers(page) {
   await page.eval(`(localStorage.clear(), true)`);
   await page.goto(`${base}/?visita=${++visits}#/jugar`);
   await page.waitFor(`!document.getElementById('pantalla-ajustes').hidden`, { what: "pantalla de ajustes" });
-  await page.eval(`(() => { document.getElementById('modo-dos').click(); document.querySelector('#pantalla-ajustes [type=submit]').click(); return true; })()`);
+  await page.eval(`(() => { document.getElementById('dos-jugadores').click(); return true; })()`);
   await page.waitFor(`!document.getElementById('pantalla-partida').hidden`, { what: "pantalla de partida" });
 }
 
@@ -238,7 +238,7 @@ describe("lo que cambia de golpe", () => {
     await pause(300);
     await page.eval(`(document.getElementById('nueva').click(), document.getElementById('empezar').click(), true)`);
     await page.waitFor(`!document.getElementById('pantalla-ajustes').hidden`, { what: "pantalla de ajustes" });
-    await page.eval(`(() => { document.getElementById('modo-dos').click(); document.querySelector('#pantalla-ajustes [type=submit]').click(); return true; })()`);
+    await page.eval(`(() => { document.getElementById('dos-jugadores').click(); return true; })()`);
     await page.waitFor(`!document.getElementById('pantalla-partida').hidden`, { what: "pantalla de partida" });
     assert.deepEqual(await running(page), []);
     assert.equal(await pieceOn(page, "g1"), true);

@@ -67,8 +67,7 @@ describe("aviso de instalar de extremo a extremo", () => {
   });
 
   test("no aparece al jugar", async () => {
-    await page.eval(`document.getElementById('modo-dos').click()`);
-    await page.eval(`document.querySelector('#ajustes [type=submit]').click()`);
+    await page.eval(`document.getElementById('dos-jugadores').click()`);
     await page.waitFor(`!document.getElementById('pantalla-partida').hidden`, { what: "pantalla de partida" });
     assert.equal(await page.eval(`document.getElementById('pantalla-ajustes').hidden`), true);
     assert.equal(await page.eval(`document.getElementById('aviso-instalar').offsetParent`), null, "el aviso de instalar no se ve en la partida");

@@ -11,7 +11,6 @@ import { Interaction, type Outcome } from "./interaction.js";
 import { minPly, normalizePly, redoTarget, requestMachineMove, undoTarget } from "./machine.js";
 import {
   ENGINE_NAME,
-  machineHeading,
   machineMoveAnnouncement,
   moveAnnouncement,
   newGameWarning,
@@ -19,16 +18,17 @@ import {
   sanToSpanish,
   statusMessage,
   illegalMoveMessage,
+  selectedMessage,
 } from "./notation.js";
-import { applyBoardTheme, isBoardTheme, loadBoardTheme, saveBoardTheme } from "./board-theme.js";
+import { applyStyle, isStyle, loadStyle, saveStyle, shownStyle, STYLE_NAME, THEME_COLOR, type Style } from "./estilos.js";
 import { createPromotionDialog } from "./promotion.js";
-import { celebrate, prefersReducedMotion, sealKindFor, setSeal } from "./brand.js";
-import { finishedParts, machineStatusParts, resultView, shouldCelebrate, type ResultKind } from "./identity.js";
+import { celebrate, prefersReducedMotion } from "./brand.js";
+import { captureSummary } from "./captures.js";
+import { gameDescription, resultView, statusView, shouldCelebrate, type ResultKind } from "./identity.js";
 import { browserStore, createAutosave, loadFromStorage } from "./save.js";
 import {
   choiceOf,
   DEFAULT_CHOICE,
-  LEVEL_NAME,
   parseChoice,
   resolveSetup,
   TWO_PLAYERS,
@@ -42,7 +42,6 @@ import {
   HINTS_TOTAL,
   hintMarks,
   hintsView,
-  previousNote,
   reportView,
   reviewJob,
   reviewKey,
@@ -61,11 +60,10 @@ import { createCoachClient } from "../worker/coach-client.js";
 import { startPwa } from "../pwa/pwa.js";
 import { checkLessonMove, LESSONS } from "../lessons/index.js";
 import { createLessonsScreen } from "./lessons-screen.js";
-import { dismissBeginner, isBeginnerDismissed, showBeginnerNotice } from "./lessons-progress.js";
+import { showBeginnerNotice } from "./lessons-progress.js";
 import { LESSONS_TITLE } from "./lessons-text.js";
 import { parseRoute, type Route } from "./routes.js";
-import { createCapturesView, placeCapturesInLandscape } from "./captures-view.js";
-import { bindScrollRegion, COMPACT_LANDSCAPE, onCompactLandscapeChange } from "./scroll-region.js";
+import { createCapturesView } from "./captures-view.js";
 
 function byId<T extends HTMLElement>(id: string): T {
   const el = document.getElementById(id);
@@ -78,37 +76,29 @@ const gameScreen = byId<HTMLElement>("pantalla-partida");
 const reviewScreenRoot = byId<HTMLElement>("pantalla-repaso");
 const reviewButton = byId<HTMLButtonElement>("repasar");
 const settingsForm = byId<HTMLFormElement>("ajustes");
-const levelGroup = byId<HTMLFieldSetElement>("grupo-nivel");
-const colorGroup = byId<HTMLFieldSetElement>("grupo-color");
-const headingSub = byId<HTMLParagraphElement>("cabecera-sub");
 const linkPlay = byId<HTMLAnchorElement>("enlace-jugar");
 const linkLessons = byId<HTMLAnchorElement>("enlace-lecciones");
-const linkAbout = byId<HTMLAnchorElement>("enlace-acerca");
+const aboutLinks = [byId<HTMLAnchorElement>("enlace-acerca"), byId<HTMLAnchorElement>("pie-acerca")];
 const aboutScreen = byId<HTMLElement>("pantalla-acerca");
-const footer = byId<HTMLElement>("pie");
-const headingLong = byId<HTMLSpanElement>("cabecera-largo");
-const headingShort = byId<HTMLSpanElement>("cabecera-corto");
-const thinkingBar = byId<HTMLSpanElement>("pensando");
 const resultBox = byId<HTMLElement>("resultado");
 const resultTitle = byId<HTMLElement>("resultado-titulo");
 const resultKicker = byId<HTMLElement>("resultado-antetitulo");
-const resultSeal = byId<HTMLElement>("resultado-sello");
+const resultConfetti = byId<HTMLElement>("resultado-confeti");
 const resultText = byId<HTMLElement>("resultado-texto");
 const rematchButton = byId<HTMLButtonElement>("revancha");
 const statusBox = byId<HTMLParagraphElement>("estado");
-const statusTurn = byId<HTMLSpanElement>("estado-turno");
 const statusText = byId<HTMLElement>("estado-texto");
 const statusExtra = byId<HTMLSpanElement>("estado-extra");
 const statusNotice = byId<HTMLSpanElement>("estado-aviso");
-const statusNoticeText = byId<HTMLSpanElement>("estado-aviso-texto");
 const statusCause = byId<HTMLSpanElement>("estado-causa");
-const statusCheck = byId<HTMLSpanElement>("estado-jaque");
-const statusYourTurn = byId<HTMLSpanElement>("estado-toca");
-const statusLevel = byId<HTMLSpanElement>("estado-nivel");
 const newGameButton = byId<HTMLButtonElement>("nueva");
 const rotateButton = byId<HTMLButtonElement>("girar");
 const undoButton = byId<HTMLButtonElement>("deshacer");
 const redoButton = byId<HTMLButtonElement>("rehacer");
+const moreButton = byId<HTMLButtonElement>("mas");
+const moreMenu = byId<HTMLElement>("mas-opciones");
+const moreText = byId<HTMLElement>("mas-partida");
+const moreHintButton = byId<HTMLButtonElement>("mas-pista");
 const confirmDialog = byId<HTMLDialogElement>("confirmar-nueva");
 const confirmText = byId<HTMLParagraphElement>("texto-confirmar");
 const keepPlayingButton = byId<HTMLButtonElement>("seguir-jugando");
@@ -145,43 +135,43 @@ const lessonsScreen = createLessonsScreen({
   store: browserStore(),
   promotion,
 });
-createBoard(byId("vista-previa")).setPosition(START_FEN);
-
 // La partida en curso se guarda en el dispositivo y se recupera al abrir o al actualizar la app.
 const store = browserStore();
 
-// Tablero elegido (Bosque o Nogal), recordado en el dispositivo (CAL-397). Solo cambia colores, nunca la partida.
+// Estilo elegido, recordado en el dispositivo. Sin elegir manda el modo claro u oscuro del dispositivo. Solo cambia colores.
 {
-  const picker = byId<HTMLFieldSetElement>("tema-tablero");
-  const theme = loadBoardTheme(store);
-  applyBoardTheme(document.documentElement, theme);
-  for (const input of picker.querySelectorAll<HTMLInputElement>('input[name="tablero"]')) input.checked = input.value === theme;
+  const picker = byId<HTMLFieldSetElement>("selector-estilo");
+  const name = byId<HTMLElement>("estilo-nombre");
+  const dark = window.matchMedia("(prefers-color-scheme: dark)");
+  let chosen: Style | null = loadStyle(store);
+  const sync = (): void => {
+    applyStyle(document.documentElement, chosen);
+    const shown = shownStyle(chosen, dark.matches);
+    name.textContent = STYLE_NAME[shown];
+    for (const input of picker.querySelectorAll<HTMLInputElement>('input[name="estilo"]')) input.checked = input.value === shown;
+    for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) meta.content = THEME_COLOR[shown];
+  };
+  sync();
+  dark.addEventListener("change", sync);
   picker.addEventListener("change", (event) => {
     const value = (event.target as HTMLInputElement).value;
-    if (!isBoardTheme(value)) return;
-    applyBoardTheme(document.documentElement, value);
-    saveBoardTheme(store, value);
+    if (!isStyle(value)) return;
+    chosen = value;
+    saveStyle(store, value);
+    sync();
   });
 }
 const recovered = loadFromStorage(store);
 const autosave = createAutosave(store);
 
-// Aviso «¿Nunca has jugado?» en la pantalla de nueva partida: solo sin progreso de lecciones y sin haberlo descartado.
-const beginnerNotice = byId<HTMLElement>("aviso-novato");
+// «¿Primera vez?» en el inicio: solo a quien no tiene progreso de lecciones.
+const beginnerLink = byId<HTMLElement>("aviso-novato");
 const settingsTitle = byId<HTMLElement>("titulo-ajustes");
-let beginnerDismissed = isBeginnerDismissed(store);
 
-function syncBeginnerNotice(): void {
-  beginnerNotice.hidden = !showBeginnerNotice(lessonsScreen.progress(), beginnerDismissed);
+function syncBeginnerLink(): void {
+  beginnerLink.hidden = !showBeginnerNotice(lessonsScreen.progress());
 }
 
-byId<HTMLButtonElement>("aviso-novato-ahora-no").addEventListener("click", () => {
-  beginnerDismissed = true;
-  dismissBeginner(store);
-  syncBeginnerNotice();
-  // El botón desaparece con el aviso: el foco pasa al título de la pantalla para no perderse.
-  settingsTitle.focus();
-});
 let setup: GameSetup = recovered?.setup ?? TWO_PLAYERS;
 let game = recovered?.game ?? new Game();
 let ui = newInteraction(game, setup);
@@ -207,8 +197,6 @@ const coachCache = new Map<string, CoachReport>();
 let coachKey: string | null = null;
 let coachToken = 0;
 let coachMarks: readonly SquareMark[] = [];
-/** Nota de «jugada anterior» que enseña ahora el panel del coach (`null`: ninguna). */
-let coachNote: string | null = null;
 /** Posición en la que se pidieron las marcas de «Ver en el tablero»: si cambia, se quitan. */
 let coachMarksFen = "";
 const coachPanel = createCoachPanel(
@@ -217,7 +205,7 @@ const coachPanel = createCoachPanel(
     coachMarksFen = game.fen;
     applyMarks();
   },
-  { onBest: (active) => (active ? openPeek() : closePeek(false)), onHint: () => requestHint() },
+  { onBest: (active) => (active ? openPeek() : closePeek()), onHint: () => requestHint(), onHintsOpen: (open) => (open ? openHints() : closeHints()) },
 );
 
 // --- Coach mejorado (CAL-394): la posición de antes con flechas y las pistas ----------------
@@ -236,7 +224,46 @@ let peek: {
 } | null = null;
 
 const peekBanner = byId<HTMLElement>("vista-revision");
-const peekLegend = byId<HTMLElement>("vista-leyenda");
+
+// --- Qué enseña el sitio del coach: el coach, la mejor jugada, las pistas o «Más opciones» ---
+
+let moreOpen = false;
+let hintsOpen = false;
+
+function syncPanel(): void {
+  gameScreen.dataset["panel"] = moreOpen ? "mas" : hintsOpen ? "pistas" : peek !== null ? "mejor" : "coach";
+  moreMenu.hidden = !moreOpen;
+  moreButton.setAttribute("aria-expanded", String(moreOpen));
+}
+
+function setMore(open: boolean): void {
+  if (open === moreOpen) return;
+  moreOpen = open;
+  if (open) {
+    closePeek();
+    hintsOpen = false;
+    moreText.textContent = gameDescription(setup);
+  } else hideExportNotice();
+  syncPanel();
+  renderCoach(); // con el menú encima no se gasta CPU en revisar; al cerrarlo se retoma
+}
+
+function openHints(): void {
+  if (hintsAvailability() !== "available") return;
+  moreOpen = false;
+  closePeek();
+  hintsOpen = true;
+  syncPanel();
+  renderCoach();
+  if (hints.shown === 0) requestHint();
+  byId<HTMLButtonElement>("coach-pistas-boton").focus();
+}
+
+function closeHints(): void {
+  hintsOpen = false;
+  syncPanel();
+  byId<HTMLButtonElement>("coach-pista").focus();
+}
 
 function openPeek(): void {
   if (shownReport === null || shownReport.view.bestArrow === null || shownReport.view.best === null) return;
@@ -258,36 +285,34 @@ function openPeek(): void {
     grid: text.grid,
     gameFen: game.fen,
   };
-  byId("vista-revision-titulo").textContent = text.title;
-  byId("vista-revision-texto").textContent = text.text;
-  byId("vista-leyenda-mejor").textContent = report.best!;
-  byId("vista-leyenda-tuya").textContent = job.label.replace(/^\d+(\.|…) /, "");
+  peekBanner.textContent = text.title;
   peekBanner.hidden = false;
-  peekLegend.hidden = false;
+  syncPanel();
   announce(`${text.title}. Mejor jugada: ${report.best!}.`);
   paintBoard();
 }
 
-/**
- * Vuelve a la partida. `fromBanner`: el foco pasa al tablero, porque el botón del aviso desaparece.
- * `silent`: sin anuncio (la partida ha cambiado y ya se anuncia lo que ha pasado).
- */
-function closePeek(fromBanner: boolean, silent = false): void {
+/** Vuelve a la partida. `silent`: sin anuncio (la partida ha cambiado y ya se anuncia lo que ha pasado). */
+function closePeek(silent = false): void {
   if (peek === null) return;
   peek = null;
   peekBanner.hidden = true;
-  peekLegend.hidden = true;
   coachPanel.setBestActive(false);
+  syncPanel();
   if (!silent) announce("De vuelta a la partida.");
   paintBoard();
-  if (fromBanner) focusBoard();
 }
 
-byId("vista-revision-volver").addEventListener("click", () => closePeek(true));
+// Escape cierra lo que haya abierto sobre el coach.
 document.addEventListener("keydown", (event) => {
-  if (peek === null || event.key !== "Escape" || event.defaultPrevented || document.querySelector("dialog[open]") !== null) return;
+  if (event.key !== "Escape" || event.defaultPrevented || gameScreen.hidden || document.querySelector("dialog[open]") !== null) return;
+  if (moreOpen) {
+    const inside = moreMenu.contains(document.activeElement);
+    setMore(false);
+    if (inside) moreButton.focus();
+  } else if (peek !== null) closePeek();
+  else return;
   event.preventDefault();
-  closePeek(peekBanner.contains(document.activeElement));
 });
 
 /** Pistas para la posición de la partida en pantalla; se reinician al cambiar la posición. */
@@ -313,13 +338,22 @@ function renderHints(): void {
     hints = NO_HINTS;
     hintToken++;
     hintClient?.cancel();
+    if (hintsOpen) {
+      // La pista era de otra posición. El foco no se queda en un botón que desaparece.
+      const inside = byId<HTMLElement>("coach-pistas").contains(document.activeElement);
+      hintsOpen = false;
+      syncPanel();
+      if (inside) focusBoard();
+    }
   }
-  coachPanel.setHints(hintsView(hints, hintsAvailability()));
+  const availability = hintsAvailability();
+  coachPanel.setHints(hintsView(hints, availability));
+  moreHintButton.disabled = availability !== "available";
 }
 
 function requestHint(): void {
   if (hintsAvailability() !== "available" || hints.pending || hints.shown >= HINTS_TOTAL) return;
-  closePeek(false);
+  closePeek();
   if (hints.hint !== null) {
     hints = { ...hints, shown: hints.shown + 1 };
     renderHints();
@@ -360,7 +394,7 @@ const review = createReviewScreen({
 
 /** Deja de revisar en el coach de la partida (otra pantalla a la vista). */
 function stopCoach(): void {
-  closePeek(false, true);
+  closePeek(true);
   coachToken++;
   coachKey = null;
   coachClient?.cancel();
@@ -407,14 +441,14 @@ let drawnGame: Game | null = null;
 function render(): void {
   view.setOrientation(ui.orientation);
   // La vista de la posición de antes se cierra sola si la partida cambia (jugada de la máquina, deshacer…).
-  if (peek !== null && (peek.gameFen !== game.fen || game !== drawnGame)) closePeek(false, true);
+  if (peek !== null && (peek.gameFen !== game.fen || game !== drawnGame)) closePeek(true);
   else paintBoard();
   captures.render(game.history, ui.orientation);
+  renderStatus(); // antes que el coach: el resultado lo tapa, y con él oculto no se revisa
   renderCoach();
   renderHints();
   applyMarks();
   syncTabIndex();
-  renderStatus();
   renderMoveList();
   const undoPossible = setup.mode === "maquina" ? undoTarget(game, setup.player) !== null : game.ply > 0;
   const redoPossible = setup.mode === "maquina" ? redoTarget(game, setup.player) !== null : game.canRedo;
@@ -427,19 +461,11 @@ function render(): void {
 
 const coachRoot = byId<HTMLElement>("coach");
 
-// Capturas bajo el tablero; en móvil apaisado van al principio del panel con scroll.
 const captures = createCapturesView(byId<HTMLElement>("capturas-contenido"));
-placeCapturesInLandscape(byId<HTMLElement>("capturas"), byId<HTMLElement>("partida-izq"), () => byId<HTMLElement>("partida-panel").prepend(byId<HTMLElement>("capturas")));
-
-// Móvil apaisado: el panel (coach, botones y jugadas) y el de las lecciones tienen scroll propio.
-// Al girar el móvil el coach aparece o desaparece sin que cambie la partida, así que se vuelve a revisar.
-bindScrollRegion(byId<HTMLElement>("partida-panel"), "Capturas, coach, botones y jugadas");
-bindScrollRegion(byId<HTMLElement>("leccion-panel"), "Retroalimentación, pistas y acciones");
-onCompactLandscapeChange(() => renderCoach());
 
 function renderCoach(): void {
   if (coachMarks.length > 0 && coachMarksFen !== game.fen) coachPanel.clearMarks();
-  // Con el panel oculto (pantalla de ajustes, móvil apaisado) no se gasta CPU en revisar; al volver a verse se repinta.
+  // Con el panel oculto (otra pantalla, «Más opciones», resultado) no se gasta CPU en revisar; al volver a verse se repinta.
   if (coachRoot.getClientRects().length === 0) {
     coachKey = null;
     coachToken++;
@@ -448,20 +474,10 @@ function renderCoach(): void {
   }
   const job = reviewJob(game, setup.mode === "maquina" ? setup.player : null);
   const key = job === null ? "" : reviewKey(job);
-  // «Jugada anterior»: la máquina ya ha respondido a la jugada que se revisa (CAL-390).
-  const note = job !== null && job.previous ? previousNote(!game.isOver && setup.mode === "maquina" && game.turn === setup.player) : null;
-  if (key === coachKey) {
-    // El panel ya enseña esta jugada: no se repinta (ni se pierden los avisos abiertos ni se repite el veredicto).
-    if (note !== coachNote) {
-      coachNote = note;
-      coachPanel.setPrevious(note);
-    }
-    return;
-  }
+  // El panel ya enseña esta jugada: no se repinta (ni se pierden los avisos abiertos ni se repite el veredicto).
+  if (key === coachKey) return;
   coachKey = key;
   shownReport = null;
-  coachNote = note;
-  coachPanel.setPrevious(note);
   const token = ++coachToken;
   coachClient?.cancel();
   if (job === null) {
@@ -508,9 +524,6 @@ function showCoachReport(report: CoachReport, job: ReviewJob): void {
   coachPanel.showReport(shown);
 }
 
-// Al girar el móvil el panel puede pasar de oculto a visible (y al revés).
-window.matchMedia("(orientation: landscape) and (max-height: 500px)").addEventListener("change", () => renderCoach());
-
 /** Tabindex itinerante: solo la casilla con el foco entra en el orden de tabulación. */
 function syncTabIndex(): void {
   for (const cell of view.element.querySelectorAll<HTMLElement>("[data-square]")) {
@@ -524,34 +537,48 @@ let shownResult: ResultKind | null | undefined;
 let celebratedGame: Game | null = null;
 
 function renderStatus(): void {
-  // Al terminar, el escaque es el de quien gana (o partido en dos, en tablas), no el del turno.
-  const status = game.status;
-  const swatch = status.kind === "ongoing" ? game.turn : status.kind === "checkmate" ? status.winner : "azar";
-  statusTurn.className = `estado__turno estado__turno--${swatch}`;
   const result = setup.mode === "maquina" ? resultView(game.status, setup.player) : null;
-  // Dos jugadores: en el mismo dispositivo siempre «te toca», así que no hay etiqueta.
-  const humanTurn = setup.mode === "dos" || game.turn === setup.player;
-  const parts = machineStatusParts(game.status, game.turn, game.inCheck, humanTurn, thinkingVisible);
-  const finished = setup.mode === "maquina" ? null : finishedParts(game.status);
-  statusText.textContent = finished?.title ?? parts.text;
-  statusCause.textContent = finished === null ? "" : ` ${finished.text}`;
-  statusYourTurn.hidden = !(setup.mode === "maquina" && parts.yourTurn);
-  statusCheck.hidden = !parts.check;
-  // La etiqueta «Jaque» se lee solo cuando el texto no lo dice ya («sal del jaque»).
-  statusCheck.setAttribute("aria-hidden", String(parts.yourTurn));
-  // Con la máquina, los anuncios los da la región `#anuncio`: así no se leen dos veces.
-  if (setup.mode === "maquina") statusBox.setAttribute("aria-live", "off");
-  else statusBox.removeAttribute("aria-live");
-  if (ui.pendingPromotion !== null) statusExtra.textContent = " Elige la pieza para coronar.";
-  else if (machineFailed) statusExtra.textContent = ` ${ENGINE_NAME} no ha podido elegir jugada. Prueba con «Deshacer jugada» o empieza otra partida.`;
-  else statusExtra.textContent = "";
+  const player = setup.mode === "maquina" ? setup.player : null;
+  const last = game.history[game.ply - 1];
+  const parts = statusView({
+    status: game.status,
+    turn: game.turn,
+    inCheck: game.inCheck,
+    player,
+    thinking,
+    slow: thinkingVisible,
+    machineSan: player !== null && last !== undefined && last.color !== player ? sanToSpanish(last.san) : null,
+    lead: captureSummary(game.history).lead,
+  });
+  statusText.textContent = parts.title;
+  const san = document.createElement("b");
+  san.textContent = parts.san;
+  const rest = document.createElement("span");
+  rest.className = "estado__resto";
+  // En pantallas estrechas solo se ve lo primero; el punto final se queda siempre.
+  rest.textContent = parts.rest.replace(/\.$/, "");
+  statusCause.replaceChildren(parts.before, san, rest, parts.rest.endsWith(".") ? "." : "");
+  // Con la máquina, y al avisar de una jugada no válida, los anuncios los da `#anuncio`: así no se leen dos veces.
   const notice = illegalNotice !== null && illegalNotice.game === game && illegalNotice.ply === game.ply ? illegalNotice.text : "";
-  statusNoticeText.textContent = notice;
-  statusNotice.hidden = notice === "";
-  statusBox.classList.toggle("estado--fin", game.isOver);
-  statusBox.classList.toggle("estado--jaque", parts.check);
-  statusBox.classList.toggle("estado--pensando", thinkingVisible);
-  thinkingBar.hidden = !thinkingVisible;
+  if (setup.mode === "maquina" || notice !== "") statusBox.setAttribute("aria-live", "off");
+  else statusBox.removeAttribute("aria-live");
+  const selected = notice === "" && ui.pendingPromotion === null && !machineFailed ? selectedText() : "";
+  if (ui.pendingPromotion !== null) statusExtra.textContent = "Elige la pieza para coronar.";
+  else if (machineFailed) statusExtra.textContent = `${ENGINE_NAME} no ha podido elegir jugada. Prueba con «Deshacer» o empieza otra partida.`;
+  else statusExtra.textContent = "";
+  // Lo que se ve aquí de una jugada no válida o de la pieza elegida ya lo dicen el anuncio y la casilla: va con aria-hidden.
+  if (notice !== "") statusText.textContent = "Esa no vale.";
+  const split = selected.indexOf(". ") + 1;
+  const targets = document.createElement("span");
+  targets.className = "estado__destinos";
+  targets.textContent = selected.slice(split);
+  if (notice !== "") statusNotice.textContent = notice;
+  else statusNotice.replaceChildren(selected.slice(0, split), targets);
+  statusNotice.hidden = statusNotice.textContent === "";
+  statusCause.hidden = statusExtra.textContent !== "" || !statusNotice.hidden;
+  statusBox.classList.toggle("estado--largo", statusExtra.textContent !== "" || notice !== "");
+  statusBox.classList.toggle("estado--dos", player === null && parts.title.startsWith("Juegan"));
+  statusBox.classList.toggle("estado--piensa", parts.tone === "piensa");
   // Al terminar contra la máquina, el resultado ocupa el lugar del estado.
   statusBox.hidden = result !== null;
   resultBox.hidden = result === null;
@@ -560,34 +587,26 @@ function renderStatus(): void {
     resultTitle.textContent = result.title;
     resultText.textContent = result.text;
     resultKicker.textContent = result.kicker;
-    resultBox.dataset["resultado"] = result.kind;
-    if (kind !== shownResult) setSeal(resultSeal, sealKindFor(result.kind));
   }
-  if (shouldCelebrate(shownResult, kind, celebratedGame === game)) celebrate(resultSeal, prefersReducedMotion());
+  if (shouldCelebrate(shownResult, kind, celebratedGame === game)) celebrate(resultConfetti, prefersReducedMotion());
   if (kind === "gana") celebratedGame = game;
   shownResult = kind;
-  newGameButton.classList.toggle("boton--principal", result === null);
-  renderHeading();
 }
 
-function renderHeading(): void {
-  if (setup.mode === "maquina") {
-    const level = LEVEL_NAME[setup.level];
-    headingLong.textContent = machineHeading(level, false);
-    headingShort.textContent = machineHeading(level, true);
-    statusLevel.textContent = `Contra ${machineHeading(level, true)}`;
-  } else {
-    headingLong.textContent = "Partida a dos jugadores en este dispositivo";
-    headingShort.textContent = "Dos jugadores";
-    statusLevel.textContent = "Dos jugadores";
-  }
+/** «Alfil de c4 elegido. Puedes llevarlo a 7 casillas.» */
+function selectedText(): string {
+  if (ui.selected === null) return "";
+  const piece = game.pieceAt(ui.selected);
+  return piece === null ? "" : selectedMessage(piece.type, ui.selected, game.targets(ui.selected).length);
 }
 
 function moveButton(entry: { readonly san: string; readonly ply: number }, label: string): HTMLButtonElement {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "jugada";
-  button.textContent = entry.san;
+  const text = document.createElement("span");
+  text.textContent = entry.san;
+  button.append(text);
   button.dataset["ply"] = String(entry.ply);
   button.setAttribute("aria-label", `${label}: ${entry.san}`);
   if (entry.ply === game.ply) button.setAttribute("aria-current", "true");
@@ -600,11 +619,9 @@ function renderMoveList(): void {
   moveList.hidden = rows.length === 0; // sin «lista vacía» para los lectores de pantalla
   const items = rows.map((row) => {
     const item = document.createElement("li");
-    // El diseño pone display:contents en los li, y algunos lectores pierden entonces el rol de elemento de lista.
-    item.setAttribute("role", "listitem");
     const number = document.createElement("span");
     number.className = "jugadas__n";
-    number.textContent = `${row.number}.`;
+    number.textContent = String(row.number);
     item.append(number);
     if (row.white !== null) item.append(moveButton(row.white, `${row.number}, blancas`));
     else {
@@ -618,6 +635,13 @@ function renderMoveList(): void {
     return item;
   });
   moveList.replaceChildren(...items);
+  // La jugada a la vista dentro de la lista, sin mover la página.
+  const box = moveList.parentElement!;
+  const current = moveList.querySelector<HTMLElement>('[aria-current="true"]');
+  if (current === null || box.scrollHeight <= box.clientHeight) return;
+  const top = current.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
+  if (top < box.scrollTop) box.scrollTop = top;
+  else if (top + current.offsetHeight > box.scrollTop + box.clientHeight) box.scrollTop = top + current.offsetHeight - box.clientHeight;
 }
 
 function focusBoard(): void {
@@ -788,6 +812,9 @@ function jumpTo(ply: number): void {
 function startGame(next: GameSetup): void {
   stopThinking();
   hideExportNotice(); // el aviso era de la partida anterior
+  moreOpen = false;
+  hintsOpen = false;
+  syncPanel();
   machineFailed = false;
   setup = next;
   game = new Game();
@@ -823,19 +850,20 @@ function applyRoute(moveFocus: boolean): void {
   settingsScreen.hidden = !onPlay || playScreen !== "ajustes";
   gameScreen.hidden = !onPlay || playScreen !== "partida";
   reviewScreenRoot.hidden = !onPlay || playScreen !== "repaso";
-  // El subtítulo describe la partida en curso: no vale para una partida cargada.
-  headingSub.hidden = !(onPlay && playScreen !== "ajustes" && !(playScreen === "repaso" && imported !== null));
   if (!onPlay || playScreen !== "repaso") review.hide();
   const onAbout = route.kind === "acerca";
   aboutScreen.hidden = !onAbout;
   linkPlay.removeAttribute("aria-current");
   linkLessons.removeAttribute("aria-current");
-  linkAbout.removeAttribute("aria-current");
-  if (onAbout) linkAbout.setAttribute("aria-current", "page");
+  for (const link of aboutLinks) {
+    if (onAbout) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+  if (onAbout) window.scrollTo(0, 0);
   else (onPlay ? linkPlay : linkLessons).setAttribute("aria-current", "page");
   if (onPlay) {
     lessonsScreen.hide();
-    syncBeginnerNotice();
+    syncBeginnerLink();
     document.title = BASE_TITLE;
     // Al enseñar la partida (nueva, recuperada o de vuelta de las lecciones) se pinta y se reanuda lo que hubiera:
     // el coach y, si le toca, la máquina.
@@ -847,7 +875,6 @@ function applyRoute(moveFocus: boolean): void {
       else review.open(game, ui.orientation);
     }
     onLessons = false;
-    placeFooter();
     return;
   }
   onLessons = true;
@@ -859,7 +886,7 @@ function applyRoute(moveFocus: boolean): void {
   coachToken++;
   coachKey = null;
   coachClient?.cancel();
-  closePeek(false, true);
+  closePeek(true);
   hintsGame = null; // al volver, las pistas empiezan de cero
   hintToken++;
   hintClient?.cancel();
@@ -867,59 +894,109 @@ function applyRoute(moveFocus: boolean): void {
     lessonsScreen.hide();
     document.title = `${ABOUT_TITLE} · Escaque`;
     if (moveFocus) byId<HTMLElement>("titulo-acerca").focus();
-    placeFooter();
     return;
   }
   const shown = route.kind === "leccion" ? lessonsScreen.showLesson(route.id, moveFocus) : lessonsScreen.showList(moveFocus);
   document.title = shown === null || route.kind !== "leccion" ? `${LESSONS_TITLE} · Escaque` : `${shown} · ${LESSONS_TITLE} · Escaque`;
-  placeFooter();
 }
-
-/**
- * El pie va al final de la página. Solo en móvil apaisado, en las pantallas con tablero, la página no se desplaza:
- * el pie pasa al final del panel con scroll (que ya es una región con nombre) para que se pueda alcanzar.
- */
-function placeFooter(): void {
-  const panelId = !gameScreen.hidden ? "partida-panel" : !byId<HTMLElement>("pantalla-leccion").hidden ? "leccion-panel" : !reviewScreenRoot.hidden ? "repaso-panel" : null;
-  const inRegion = window.matchMedia(COMPACT_LANDSCAPE).matches && panelId !== null;
-  footer.classList.toggle("pie--region", inRegion);
-  if (inRegion) byId<HTMLElement>(panelId).append(footer);
-  else if (footer.parentElement !== document.body) document.body.insertBefore(footer, document.querySelector("body > dialog"));
-}
-onCompactLandscapeChange(placeFooter);
 
 function checkedValue(name: string): string | undefined {
   return settingsForm.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`)?.value;
 }
 
-/** Con «Dos jugadores» desaparecen nivel y color. */
-function syncSettingsGroups(): void {
-  const twoPlayers = checkedValue("modo") === "dos";
-  levelGroup.hidden = twoPlayers;
-  colorGroup.hidden = twoPlayers;
-}
-
 function fillSettings(choice: SetupChoice): void {
-  for (const [name, value] of [["modo", choice.mode], ["nivel", choice.level], ["color", choice.color]] as const) {
+  for (const [name, value] of [["nivel", choice.level], ["color", choice.color]] as const) {
     for (const input of settingsForm.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`)) input.checked = input.value === value;
   }
-  syncSettingsGroups();
 }
 
 function openSettings(): void {
   stopThinking();
   stopCoach();
+  setMore(false);
   fillSettings(choiceOf(setup));
+  resetStart();
   showScreen("ajustes");
-  settingsForm.querySelector<HTMLInputElement>('input[name="modo"]:checked')?.focus();
+  settingsForm.querySelector<HTMLInputElement>('input[name="nivel"]:checked')?.focus();
 }
 
-settingsForm.addEventListener("change", syncSettingsGroups);
+/** Lo elegido en el inicio; «Dos jugadores» es un botón de envío con su propio modo. */
+function chosenSetup(mode: string | undefined): SetupChoice {
+  return parseChoice({ mode: mode ?? "maquina", level: checkedValue("nivel"), color: checkedValue("color") });
+}
+
 settingsForm.addEventListener("submit", (event) => {
   event.preventDefault();
-  const choice = parseChoice({ mode: checkedValue("modo"), level: checkedValue("nivel"), color: checkedValue("color") });
-  startGame(resolveSetup(choice));
+  const button = event.submitter instanceof HTMLButtonElement ? event.submitter : null;
+  startGame(resolveSetup(chosenSetup(button?.name === "modo" ? button.value : undefined)));
 });
+
+// El tablero del inicio ya se juega: la primera jugada empieza la partida. Con «Negras» se ve desde tu lado
+// y tocarlo empieza la partida, porque la primera jugada es de la máquina.
+const startView = createBoard(byId("tablero-inicio"));
+let startUi = newStartInteraction();
+
+function newStartInteraction(): Interaction {
+  const interaction = new Interaction(new Game());
+  interaction.focus = "e2";
+  return interaction;
+}
+
+function renderStart(): void {
+  startView.setOrientation(startUi.orientation);
+  startView.setPosition(START_FEN);
+  startView.setMarks(startUi.marks());
+  syncStartTabIndex();
+}
+
+function syncStartTabIndex(): void {
+  for (const cell of startView.element.querySelectorAll<HTMLElement>("[data-square]")) cell.tabIndex = cell.dataset["square"] === startUi.focus ? 0 : -1;
+}
+
+function resetStart(): void {
+  startUi = newStartInteraction();
+  if (checkedValue("color") === "negras") {
+    startUi.orientation = "b";
+    startUi.focus = "e7";
+  }
+  renderStart();
+}
+
+attachBoardInput({
+  view: startView,
+  interaction: () => startUi,
+  handle: (outcome) => {
+    if (outcome.kind === "moved") {
+      const { from, to } = outcome.record;
+      const choice = chosenSetup(undefined);
+      startGame({ mode: "maquina", level: choice.level, player: "w" });
+      ui.click(from);
+      handle(ui.click(to));
+      return;
+    }
+    if (outcome.kind === "focus") syncStartTabIndex();
+    else renderStart();
+  },
+  render: renderStart,
+  focusBoard: () => {
+    if (settingsScreen.hidden) focusBoard(); // la jugada ha empezado la partida: el foco sigue en el tablero que se ve
+    else startView.squareElement(startUi.focus).focus({ preventScroll: true });
+  },
+  syncTabIndex: syncStartTabIndex,
+  promotionOpen: () => false,
+  enabled: () => checkedValue("color") !== "negras",
+});
+function startAsBlack(): void {
+  if (checkedValue("color") === "negras") startGame(resolveSetup(chosenSetup(undefined)));
+}
+startView.element.addEventListener("click", startAsBlack);
+startView.element.addEventListener("keydown", (event) => {
+  if (event.key !== "Enter" && event.key !== " ") return;
+  if (checkedValue("color") !== "negras") return;
+  event.preventDefault();
+  startAsBlack();
+});
+settingsForm.addEventListener("change", resetStart);
 
 // Con una partida a medias se pide confirmación; el foco empieza en «Seguir jugando», la opción segura.
 // Si no hay jugadas, o la partida ya terminó, no hay nada que perder.
@@ -932,6 +1009,9 @@ newGameButton.addEventListener("click", () => {
   confirmDialog.showModal();
   keepPlayingButton.focus();
 });
+
+moreButton.addEventListener("click", () => setMore(!moreOpen));
+moreHintButton.addEventListener("click", openHints);
 
 reviewButton.addEventListener("click", () => showScreen("repaso"));
 
@@ -1068,7 +1148,7 @@ undoButton.addEventListener("click", () => {
     handle(ui.goTo(target));
     announce(steps === 1 ? "Jugada deshecha." : "Jugadas deshechas.");
   } else handle(ui.undo());
-  if (undoButton.disabled) redoButton.focus();
+  if (undoButton.disabled) focusBoard();
 });
 
 redoButton.addEventListener("click", () => {
@@ -1091,6 +1171,7 @@ if (recovered !== null) {
   if (game.totalPlies > 0) announce("Partida recuperada.");
 } else {
   fillSettings(DEFAULT_CHOICE);
+  resetStart();
   showScreen("ajustes");
 }
 

@@ -1,9 +1,5 @@
-<!-- @dsCard group="Paneles" height=400 subtitle="Instalar, sin conexión y versión nueva" -->
+<!-- @dsCard group="Paneles" height=125 width=470 subtitle="Instalar la app" -->
 <meta charset="utf-8">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;600&family=Space+Grotesk:wght@600&display=swap">
-<style>.col{display:flex;flex-direction:column;gap:16px;padding:16px;max-width:420px}</style>
-<div class="col">
-<div class="aviso" role="status"><p class="aviso__titulo">Instala Escaque.</p><p class="aviso__texto">Ábrelo desde tu pantalla de inicio, a pantalla completa y sin conexión.</p><div class="aviso__acciones"><button class="boton boton--principal" type="button">Instalar</button><button class="boton" type="button">Ahora no</button></div></div>
-<div class="aviso aviso--sin-conexion" role="status"><p class="aviso__titulo">Sin conexión.</p><p class="aviso__texto">Puedes seguir jugando: Escaque funciona sin internet.</p><div class="aviso__acciones"><button class="boton" type="button">Entendido</button></div></div>
-<div class="aviso aviso--nueva" role="status"><p class="aviso__titulo">Hay una versión nueva.</p><p class="aviso__texto">Al actualizar se recarga la página y tu partida se conserva.</p><div class="aviso__acciones"><button class="boton boton--principal" type="button">Actualizar ahora</button><button class="boton" type="button">Más tarde</button></div></div>
-</div>
+<style>.ejemplo+.ejemplo{margin-top:24px}.ds-piezas{display:grid;grid-template-columns:repeat(6,1fr)}.ds-piezas .casilla{aspect-ratio:1}</style>
+<svg id="escaque-defs" width="0" height="0" focusable="false" aria-hidden="true" class="oculto"><defs><linearGradient id="escaque-grad-blancas" x1="0" y1="0" x2="1" y2="1"><stop class="gw-0" offset="0"/><stop class="gw-1" offset="1"/></linearGradient><linearGradient id="escaque-grad-negras" x1="0" y1="0" x2="1" y2="1"><stop class="gb-0" offset="0"/><stop class="gb-1" offset=".5"/><stop class="gb-2" offset="1"/></linearGradient></defs></svg>
+<main id="pantalla-ajustes" class="inicio con-tablero" aria-labelledby="titulo-ajustes"><div id="aviso-instalar" class="avisos" role="status"><div class="aviso aviso--instalar"><p class="aviso__titulo">Instala Escaque.</p><p class="aviso__texto">Ábrelo desde tu pantalla de inicio, a pantalla completa y sin conexión.</p><div class="aviso__acciones"><button type="button" class="boton boton--principal">Instalar</button><button type="button" class="boton">Ahora no</button></div></div></div></main>

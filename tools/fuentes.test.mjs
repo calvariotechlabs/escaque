@@ -1,4 +1,4 @@
-// Tipografías de marca (CAL-398): alojadas en el propio dominio, con su licencia, y permitidas por la CSP.
+// Tipografía de marca: alojada en el propio dominio, con su licencia, y permitida por la CSP.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -11,7 +11,7 @@ const html = readFileSync(join(root, "index.html"), "utf8");
 const faces = [...css.matchAll(/@font-face\{([^}]*)\}/g)].map((m) => m[1]);
 
 test("cada @font-face apunta a un woff2 que existe en public/fonts", () => {
-  assert.equal(faces.length, 4);
+  assert.equal(faces.length, 1);
   for (const face of faces) {
     const url = /url\("\.\.\/\.\.\/fonts\/([^"]+\.woff2)"\)/.exec(face)?.[1];
     assert.ok(url, `@font-face sin url a fonts/: ${face}`);
@@ -22,9 +22,9 @@ test("cada @font-face apunta a un woff2 que existe en public/fonts", () => {
   }
 });
 
-test("solo los pesos del Design System: Space Grotesk 600, Plex Sans 400 y 600, Plex Mono 500", () => {
-  const got = faces.map((f) => `${/font-family:"([^"]+)"/.exec(f)?.[1]} ${/font-weight:(\d+)/.exec(f)?.[1]}`).sort();
-  assert.deepEqual(got, ["IBM Plex Mono 500", "IBM Plex Sans 400", "IBM Plex Sans 600", "Space Grotesk 600"]);
+test("una sola familia variable: Gabarito, de 400 a 900", () => {
+  const got = faces.map((f) => `${/font-family:"([^"]+)"/.exec(f)?.[1]} ${/font-weight:([\d ]+)/.exec(f)?.[1]}`);
+  assert.deepEqual(got, ["Gabarito 400 900"]);
 });
 
 test("van con su licencia (SIL OFL) y no hay ficheros sueltos", () => {
@@ -32,7 +32,7 @@ test("van con su licencia (SIL OFL) y no hay ficheros sueltos", () => {
   assert.ok(files.includes("OFL.txt"));
   const license = readFileSync(join(root, "public", "fonts", "OFL.txt"), "utf8");
   assert.match(license, /SIL OPEN FONT LICENSE Version 1\.1/);
-  for (const name of ["Space Grotesk", "IBM Plex Sans", "IBM Plex Mono"]) assert.ok(license.includes(name), `la licencia no nombra ${name}`);
+  assert.ok(license.includes("The Gabarito Project Authors"), "la licencia no nombra Gabarito");
   for (const file of files.filter((f) => f !== "OFL.txt")) assert.ok(css.includes(`fonts/${file}`), `public/fonts/${file} no se usa`);
 });
 

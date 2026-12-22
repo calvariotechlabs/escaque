@@ -84,10 +84,7 @@ async function moveByKeyboard(page, from, to) {
 async function startTwoPlayers(page) {
   await page.goto(base + "/#/jugar"); // perfil de Chrome nuevo: sin partida guardada
   await page.waitFor(`!document.getElementById('pantalla-ajustes').hidden`, { what: "pantalla de ajustes" });
-  await tabTo(page, `e.name === 'modo' && e.type === 'radio'`);
-  await page.press("ArrowUp"); // «Dos jugadores» (el grupo de radios se maneja con flechas)
-  await page.waitFor(`document.getElementById('modo-dos').checked`);
-  await tabTo(page, `e.type === 'submit'`);
+  await tabTo(page, `e.id === 'dos-jugadores'`);
   await page.press("Enter");
   await page.waitFor(`!document.getElementById('pantalla-partida').hidden`, { what: "pantalla de partida" });
 }
@@ -102,7 +99,6 @@ const state = (page) =>
     const piece = (sq) => Boolean(board.querySelector('[data-square="' + sq + '"] .pieza:not(.pieza--copia)'));
     return {
       banner: !document.getElementById('vista-revision').hidden,
-      legend: !document.getElementById('vista-leyenda').hidden,
       arrows: board.querySelectorAll('.tablero__flechas path.flecha').length,
       grid: board.querySelector('.tablero__rejilla').getAttribute('aria-label'),
       h2: piece('h2'),
@@ -120,25 +116,24 @@ describe("coach mejorado de extremo a extremo", () => {
   });
 
   test("la revisión explica por qué Cxe5 era mejor y da la línea", async () => {
-    await page.waitFor(`document.querySelector('#coach .coach__alternativa')`, { what: "bloque de la alternativa", timeout: 20000 });
-    const text = await page.eval(`document.querySelector('#coach .coach__alternativa').textContent`);
-    assert.match(text, /Mejor jugada: Cxe5/);
-    assert.match(text, /Por qué: Cxe5 gana un peón\./);
-    assert.match(text, /Línea de Alfil Beta: 5\. Cxe5 dxe5 6\. Dxg4/);
+    await page.waitFor(`!document.getElementById('coach-mejor').hidden`, { what: "botón «Ver la mejor»", timeout: 20000 });
+    const text = await page.eval(`document.getElementById('coach-resumen').textContent`);
+    assert.match(text, /Mejor era Cxe5\./);
+    assert.match(text, /Cxe5 gana un peón\./);
+    assert.match(text, /La mejor\s*5\.\sCxe5\sdxe5\s6\.\sDxg4/);
   });
 
-  test("«Ver en el tablero» enseña la posición de antes con dos flechas y bloquea el tablero", async () => {
-    await page.eval(`(() => { const b = document.querySelector('#coach .coach__alternativa button'); b.focus(); b.click(); })()`);
+  test("«Ver la mejor» enseña la posición de antes con dos flechas y bloquea el tablero", async () => {
+    await page.eval(`(() => { const b = document.getElementById('coach-mejor'); b.focus(); b.click(); })()`);
     const s = await state(page);
     assert.equal(s.banner, true);
-    assert.equal(s.legend, true);
     assert.equal(s.arrows, 2);
     assert.equal(s.h2, true); // el peón aún no ha ido a h3
     assert.equal(s.h3, false);
     assert.match(s.grid, /posición antes de 5\. h3/);
-    assert.match(await announcement(page), /Posición antes de tu jugada 5\. h3\. Mejor jugada: Cxe5\./);
-    assert.equal(await page.eval(`document.querySelector('#coach .coach__alternativa button').textContent`), "Volver a la partida");
-    assert.equal(await page.eval(`document.activeElement === document.querySelector('#coach .coach__alternativa button')`), true);
+    assert.match(await announcement(page), /Así estaba el tablero antes de tu jugada 5\. h3\. Mejor jugada: Cxe5\./);
+    assert.equal(await page.eval(`document.getElementById('coach-mejor').textContent`), "Volver a la partida");
+    assert.equal(await page.eval(`document.activeElement === document.getElementById('coach-mejor')`), true);
     // Con el tablero bloqueado, Enter no selecciona.
     await focusSquare(page, "e5");
     await page.press("Enter");
@@ -152,14 +147,14 @@ describe("coach mejorado de extremo a extremo", () => {
     assert.equal(s.arrows, 0);
     assert.equal(s.h3, true);
     assert.doesNotMatch(s.grid, /antes/);
-    assert.equal(await page.eval(`document.querySelector('#coach .coach__alternativa button').textContent`), "Ver en el tablero");
+    assert.equal(await page.eval(`document.getElementById('coach-mejor').textContent`), "Ver la mejor: Cxe5");
   });
 
   test("tres pistas para las negras: idea, pieza marcada y jugada con flecha", async () => {
     const button = `document.getElementById('coach-pistas-boton')`;
-    assert.equal(await page.eval(`${button}.textContent`), "Pedir pista 1 de 3");
-    await page.eval(`${button}.click()`);
+    await page.eval(`document.getElementById('coach-pista').click()`); // pide ya la primera
     await page.waitFor(`document.querySelectorAll('#coach-pistas-lista li').length === 1`, { what: "pista 1" });
+    assert.equal(await page.eval(`document.activeElement.id`), "coach-pistas-boton");
     assert.match(await page.eval(`document.querySelectorAll('#coach-pistas-lista li')[0].textContent`), /^Pista 1 de 3/);
     await page.eval(`${button}.click()`);
     await page.waitFor(`document.querySelectorAll('#coach-pistas-lista li').length === 2`, { what: "pista 2" });
@@ -178,22 +173,22 @@ describe("coach mejorado de extremo a extremo", () => {
     await moveByKeyboard(page, "a7", "a6");
     assert.equal(await page.eval(`document.querySelectorAll('#coach-pistas-lista li').length`), 0);
     assert.equal(await page.eval(`document.querySelectorAll('#tablero .tablero__flechas path.flecha').length`), 0);
-    assert.equal(await page.eval(`document.getElementById('coach-pistas-boton').textContent`), "Pedir pista 1 de 3");
+    assert.equal(await page.eval(`document.getElementById('coach-pista').textContent`), "Dame una pista");
   });
 
   test("una partida nueva empieza sin pistas aunque la posición sea la misma", async () => {
     const newGame = async () => {
       await page.eval(`(document.getElementById('nueva').click(), document.getElementById('empezar').click(), true)`);
       await page.waitFor(`!document.getElementById('pantalla-ajustes').hidden`, { what: "pantalla de ajustes" });
-      await page.eval(`(() => { document.getElementById('modo-dos').click(); document.querySelector('#pantalla-ajustes [type=submit]').click(); return true; })()`);
+      await page.eval(`(() => { document.getElementById('dos-jugadores').click(); return true; })()`);
       await page.waitFor(`!document.getElementById('pantalla-partida').hidden`, { what: "pantalla de partida" });
     };
     await newGame();
-    await page.eval(`document.getElementById('coach-pistas-boton').click()`);
+    await page.eval(`document.getElementById('coach-pista').click()`);
     await page.waitFor(`document.querySelectorAll('#coach-pistas-lista li').length === 1`, { what: "pista en la posición inicial" });
     await newGame();
     assert.equal(await page.eval(`document.querySelectorAll('#coach-pistas-lista li').length`), 0);
-    assert.equal(await page.eval(`document.getElementById('coach-pistas-boton').textContent`), "Pedir pista 1 de 3");
+    assert.equal(await page.eval(`document.getElementById('coach-pista').textContent`), "Dame una pista");
   });
 
   test("sin errores en la consola", () => {

@@ -1,7 +1,7 @@
 {
   "generado": {
     "fecha": "2026-12-22",
-    "commit": "c49fa40066aa"
+    "commit": "f519fd5a1f2d"
   },
   "dependencias": {
     "enEjecucion": 0,
@@ -10,8 +10,8 @@
     ]
   },
   "pruebas": {
-    "total": 1242,
-    "suites": 228,
+    "total": 1336,
+    "suites": 235,
     "fallan": 0
   },
   "lecciones": {
@@ -24,9 +24,9 @@
     "comprobaciones": 109
   },
   "sitio": {
-    "ficheros": 92,
-    "bytes": 867566,
-    "gzipJsCssHtmlBytes": 201316
+    "ficheros": 89,
+    "bytes": 783435,
+    "gzipJsCssHtmlBytes": 187191
   },
   "banco": {
     "etiqueta": "despues-108",
@@ -60,9 +60,9 @@
   },
   "registrado": {
     "e2e": {
-      "pruebas": 102,
-      "ficheros": 16,
-      "fecha": "2026-11-25",
+      "pruebas": 111,
+      "ficheros": 17,
+      "fecha": "2026-12-22",
       "comando": "npm run metrics -- --e2e"
     },
     "perft": {

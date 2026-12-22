@@ -1,0 +1,222 @@
+/* Partida: estado, tablero, capturas, coach, «Más opciones», jugadas y resultado (láminas «Partida …», «Mejor jugada», «Pista», «Fin»).
+   `data-panel` en #pantalla-partida dice qué enseña el sitio del coach: coach, mejor, pistas o mas. */
+.partida{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}
+.partida > *{grid-column:1/-1;min-width:0}
+.partida__estado,.resultado{display:contents}
+.estado,.vista-revision,.resultado__texto{grid-column:1/-1;position:relative;display:flex;align-items:center;justify-content:space-between;gap:4px 14px;min-height:max(64px,calc(var(--m)*1.3));padding:8px max(12px,calc(var(--m)*.25));background:var(--turno);color:var(--sobre-turno)}
+.estado .titular{flex:none;font-size:max(1.75rem,calc(var(--m)*.72))}
+.estado__detalle{text-align:right;line-height:1.25;text-wrap:balance}
+/* El alto no cambia al elegir una pieza ni al fallar una jugada (movería el tablero bajo el dedo): los títulos largos van más pequeños y en dos líneas. */
+.estado--dos .titular,.estado--largo .titular{flex:0 0 auto;max-width:6.2em;font-size:max(1.375rem,calc(var(--m)*.46));line-height:1.05}
+.estado--piensa{background:var(--panel-2);color:var(--tinta-2)}
+.estado--piensa::after{content:"";position:absolute;left:0;right:0;bottom:0;height:8px;background:repeating-linear-gradient(90deg,currentColor 0 8px,transparent 0 16px);animation:espera-estado 1s linear infinite}
+@keyframes espera-estado{to{background-position-x:16px}}
+.estado__resto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.vista-revision{font-weight:700;font-size:max(1.0625rem,calc(var(--m)*.24))}
+/* El aviso tapa el estado sin quitarlo del árbol. */
+.partida[data-panel="mejor"] .estado{position:absolute;width:1px;height:1px;min-height:0;padding:0;overflow:hidden;clip-path:inset(50%)}
+
+/* Fin de la partida contra la máquina */
+.resultado__texto{flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;min-height:calc(var(--m)*2.6);padding-block:max(12px,calc(var(--m)*.22))}
+.resultado__antetitulo{font-weight:700}
+.partida .resultado .bloque{order:2;grid-column:auto;font-size:max(1.125rem,calc(var(--m)*.27))}
+.confeti{position:absolute;right:18%;top:50%;width:0;height:0}
+.confeti__escaque{position:absolute;width:12px;height:12px;margin:-6px;background:currentColor;pointer-events:none;animation:confeti 700ms cubic-bezier(.2,.7,.3,1) both}
+.confeti__escaque:nth-child(3n+2){background:var(--acento)}
+.confeti__escaque:nth-child(3n){background:var(--panel)}
+.confeti__escaque:nth-child(1){--x:-76px;--y:-50px}.confeti__escaque:nth-child(2){--x:-50px;--y:-72px}.confeti__escaque:nth-child(3){--x:6px;--y:-80px}.confeti__escaque:nth-child(4){--x:56px;--y:-68px}.confeti__escaque:nth-child(5){--x:84px;--y:-28px}.confeti__escaque:nth-child(6){--x:74px;--y:32px}.confeti__escaque:nth-child(7){--x:-82px;--y:20px}.confeti__escaque:nth-child(8){--x:-32px;--y:60px}.confeti__escaque:nth-child(9){--x:34px;--y:66px}.confeti__escaque:nth-child(10){--x:-96px;--y:-10px}
+@keyframes confeti{from{transform:none;opacity:1}70%{opacity:1}to{transform:translate(var(--x),var(--y)) rotate(90deg);opacity:0}}
+
+.partida__tablero{order:1}
+.partida__capturas{order:2}
+.partida__coach,.partida__mas{order:3}
+.partida__controles{order:4}
+.partida__jugadas{order:5}
+.partida__avisos{order:6}
+
+/* Capturas: las tuyas a la izquierda y las del rival a la derecha, sobre el fondo */
+.capturas{min-height:var(--m);padding:0 max(8px,calc(var(--m)*.15))}
+.capturas__lista{display:flex;justify-content:space-between;gap:12px;height:var(--m)}
+.capturas__fila{display:flex;align-items:center;gap:6px;min-width:0}
+.capturas__piezas{display:flex;align-items:center;min-width:0}
+.capturas .pieza{flex:0 1 calc(var(--m)*.68);width:calc(var(--m)*.68);min-width:8px;height:calc(var(--m)*.68)}
+.capturas .pieza--b{stroke:var(--piece-outline-black-out)}
+.capturas__ventaja{font-weight:700;font-size:max(1.0625rem,calc(var(--m)*.27))}
+
+/* Coach */
+.coach{position:relative;display:flex;flex-wrap:wrap;align-items:center;align-content:flex-start;gap:max(10px,calc(var(--m)*.2)) 14px;padding:max(14px,calc(var(--m)*.27)) max(12px,calc(var(--m)*.27)) 0;background:var(--panel)}
+.coach__veredicto{order:0;flex:1 1 60%;display:flex;align-items:center;gap:.35em}
+.coach__veredicto strong{font-weight:var(--peso-titulo);font-size:max(1.75rem,calc(var(--m)*.52));line-height:1.05;letter-spacing:-.02em}
+.coach__veredicto--vacio{position:absolute;width:1px;height:1px;overflow:hidden}
+.coach__veredicto svg{flex:none;width:max(24px,calc(var(--m)*.4));height:max(24px,calc(var(--m)*.4))}
+.coach__jugada{order:1;margin-left:auto;font-weight:700;white-space:nowrap}
+.coach__resumen,.coach__zona-avisos{order:2;flex:0 0 100%;min-width:0;display:grid;gap:max(10px,calc(var(--m)*.2))}
+.coach__zona-avisos{order:3}
+.coach__texto,.coach__porque{max-width:38em;text-wrap:pretty}
+.coach__frase{font-weight:700;font-size:max(1.25rem,calc(var(--m)*.3));line-height:1.2}
+.coach__san{font-weight:700}
+.coach__eval{display:grid;gap:8px}
+.coach__eval > div{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+.coach__eval dt{min-width:4.6em}
+.coach__escaques{display:flex;gap:3px}
+.coach__escaques i{width:max(20px,calc(var(--m)*.32));height:max(20px,calc(var(--m)*.32));background:#fff;box-shadow:inset 0 0 0 max(2px,calc(var(--m)*.026)) var(--tinta)}
+.coach__escaques i.negra{background:#15151a}
+.coach__eval dd{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+.coach__valor{font-weight:700;font-variant-numeric:tabular-nums}
+.coach__acciones{order:4;flex:1 0 100%;display:flex;margin:0 calc(max(12px,var(--m)*.27)*-1)}
+.coach__acciones .boton{flex:1 1 0;min-height:max(52px,calc(var(--m)*.95))}
+.coach__acciones:not(:has(> :not([hidden]))){display:none}
+.coach:not(:has(.coach__acciones > :not([hidden]))),.partida[data-panel="pistas"] .coach{padding-bottom:max(14px,calc(var(--m)*.27))}
+.coach__avisos{display:grid;gap:8px}
+.coach__aviso{padding:10px 12px;border:3px solid var(--tinta)}
+.coach__aviso-titulo{display:flex;align-items:center;gap:.4em;font-size:1em;font-weight:700}
+.coach__aviso-titulo svg{flex:none;width:24px;height:24px}
+.coach__aviso .boton{margin-top:8px}
+.coach__aviso--activo{background:var(--acento);color:var(--sobre-acento);border-color:currentColor}
+.coach__aviso--activo .boton{background:var(--panel);color:var(--tinta)}
+
+/* Las dos líneas, con la misma flecha que en el tablero */
+.lineas{display:grid;gap:max(10px,calc(var(--m)*.2))}
+.linea{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 10px}
+.linea__nombre{display:contents;font-weight:700}
+.linea__marca{grid-row:1/3;width:32px;height:14px;margin-top:.35em;overflow:visible}
+.linea__jugadas{grid-column:2;font-weight:400}
+.linea__clave{text-decoration:underline;text-underline-offset:.2em;text-decoration-thickness:2px}
+.linea .flecha{stroke-width:3}
+.linea .flecha--mejor,.linea .flecha--tuya{stroke:currentColor}
+.linea .flecha--tuya{stroke-dasharray:5 6}
+.linea .flecha-punta--mejor,.linea .flecha-punta--tuya{fill:currentColor;stroke:none}
+
+/* Qué se ve en cada estado del panel */
+.coach__detalle .coach__escaques i{width:max(18px,calc(var(--m)*.24));height:max(18px,calc(var(--m)*.24))}
+.coach__detalle .coach__eval > div{flex-wrap:nowrap}
+.coach__detalle .coach__eval dt{min-width:4.2em}
+.coach__detalle .coach__eval dd{flex:1;min-width:0}
+.coach__detalle,.partida[data-panel="coach"] .coach__mejor{display:none}
+.coach--repaso .coach__breve{display:none}
+.coach--repaso .coach__detalle,.partida[data-panel="mejor"] .coach__detalle{display:grid;gap:inherit}
+.partida[data-panel="mejor"] :is(.coach__breve,.coach__zona-avisos,#coach-pista,.coach__jugada){display:none}
+.partida[data-panel="mejor"] .coach__veredicto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.partida[data-panel="mejor"] .coach__acciones{order:-1;margin-top:calc(max(14px,var(--m)*.27)*-1)}
+.partida[data-panel="mejor"] .coach{padding-bottom:max(14px,calc(var(--m)*.27))}
+.partida[data-panel="mejor"] #coach-mejor{background:var(--fuerte);color:var(--sobre-fuerte);text-align:left;font-size:max(1.125rem,calc(var(--m)*.27))}
+.partida[data-panel="pistas"] .coach > :not(.pistas):not(.solo-lector){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);visibility:hidden}
+.partida:not([data-panel="pistas"]) .pistas{display:none}
+.partida[data-panel="mas"] .partida__coach{display:none}
+.partida[data-panel="mas"] .partida__controles{order:4}
+
+.pistas{display:grid;gap:max(12px,calc(var(--m)*.18));flex:1 0 100%}
+.pistas__lista{display:grid;gap:max(8px,calc(var(--m)*.13))}
+.pistas__lista li{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:0 max(12px,calc(var(--m)*.17))}
+.pistas__numero{display:grid;place-items:center;width:max(36px,calc(var(--m)*.48));height:max(36px,calc(var(--m)*.48));background:var(--panel-2);color:var(--tinta-2)}
+.pistas__lista li:last-child .pistas__numero{background:var(--acento);color:var(--sobre-acento)}
+.pistas__botones{display:flex;flex-wrap:wrap}
+
+/* Más opciones */
+.mas{background:var(--panel)}
+.mas__texto{display:grid;gap:8px;padding:max(14px,calc(var(--m)*.27)) max(12px,calc(var(--m)*.27))}
+.mas__menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.mas__menu .bloque:nth-child(4n+1),.mas__menu .bloque:nth-child(4n){background:var(--panel-2);color:var(--tinta-2)}
+.mas__menu .bloque:disabled{background:var(--fondo-1)}
+.mas__aviso{display:flex;gap:10px;padding:12px max(12px,calc(var(--m)*.27));overflow-wrap:anywhere}
+
+.partida__controles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.partida__controles .bloque{flex-direction:column;justify-content:center;gap:4px;min-height:max(56px,calc(var(--m)*1.45));padding:4px 2px;font-size:max(1rem,calc(var(--m)*.17));text-align:center;line-height:1.15}
+.mas__abrir,.mas__cerrar{display:grid;justify-items:center;gap:4px}
+#mas:not([aria-expanded="true"]) .mas__cerrar,#mas[aria-expanded="true"] .mas__abrir{display:none}
+#mas[aria-expanded="true"]{background:var(--acento);color:var(--sobre-acento)}
+/* En una fila de cuatro, los colores se alternan; en dos por dos, en diagonal. */
+.partida__controles #nueva{background:var(--fuerte);color:var(--sobre-fuerte)}
+.partida__controles #mas:not([aria-expanded="true"]){background:var(--panel);color:var(--tinta)}
+.partida__controles .bloque:disabled{background:var(--fondo-1);color:var(--tinta)}
+
+/* Jugadas */
+.jugadas{padding:max(8px,calc(var(--m)*.17)) max(8px,calc(var(--m)*.18));background:var(--panel-2);color:var(--tinta-2)}
+.jugadas__lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,9.6rem),1fr));gap:0 8px;font-variant-numeric:tabular-nums}
+.jugadas__lista li{display:grid;grid-template-columns:1.7em repeat(2,minmax(0,1fr));align-items:center}
+.jugada{min-height:44px;padding:0;border:0;border-radius:0;background:none;text-align:left;font-weight:700;cursor:pointer;touch-action:manipulation}
+.jugada > span{white-space:nowrap;padding:.22em .36em;margin-left:-.36em}
+.jugada[aria-current="true"] > span{background:var(--fuerte);color:var(--sobre-fuerte)}
+.jugada:focus-visible{outline-offset:-6px}
+.jugadas__vacia{padding:4px}
+
+@media (min-width:700px) and (min-height:600px) and (max-aspect-ratio:1249/1000),(min-width:1000px) and (min-height:600px) and (min-aspect-ratio:5/4){
+  .estado__resto{position:static;width:auto;height:auto;clip-path:none}
+  .partida__controles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .partida__controles .bloque{min-height:0}
+  .partida__controles #nueva{background:var(--panel);color:var(--tinta)}
+  .partida__controles #mas:not([aria-expanded="true"]){background:var(--fuerte);color:var(--sobre-fuerte)}
+  .partida__controles .bloque:disabled{background:var(--fondo-1);color:var(--tinta)}
+  .coach__acciones{margin:0;flex:1 0 100%}
+  .coach__acciones .boton{flex:0 1 auto;min-height:max(48px,calc(var(--m)*.66))}
+  .coach,.partida[data-panel="pistas"] .coach,.partida[data-panel="mejor"] .coach{padding-bottom:max(14px,calc(var(--m)*.27))}
+  .jugada{min-height:max(32px,calc(var(--m)*.42))}
+  .partida__jugadas{overflow:auto;scrollbar-width:thin;scrollbar-color:currentColor transparent}
+}
+@media (min-width:700px) and (min-height:600px) and (max-aspect-ratio:1249/1000){
+  .partida{grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:auto var(--m) calc(var(--m)*5) calc(var(--m)*2)}
+  .estado,.vista-revision,.resultado__texto{min-height:calc(var(--m)*2)}
+  .estado .titular{font-size:var(--m)}
+  .estado--dos .titular,.estado--largo .titular{max-width:none;font-size:calc(var(--m)*.72)}
+  .partida > .partida__tablero{grid-area:2/1/5/9}
+  .partida > .partida__capturas{grid-area:2/9/3/13}
+  .partida > .partida__jugadas{grid-area:3/9/4/13}
+  .partida > .partida__controles{grid-area:4/9/5/13}
+  .partida .resultado #repasar{grid-column:1/9;grid-row:5}
+  .partida .resultado #revancha{grid-column:9/13;grid-row:5}
+}
+@media (min-width:1000px) and (min-height:600px) and (min-aspect-ratio:5/4){
+  .partida{grid-template-columns:calc(var(--m)*4) calc(var(--m)*2) calc(var(--hueco)*var(--m)) calc(var(--m)*8) var(--m);grid-template-rows:minmax(calc(var(--m)*2),auto) minmax(calc(var(--m)*4),auto) minmax(calc(var(--m)*2),auto) auto;grid-template-areas:"estado estado . tablero capturas" "panel panel . tablero capturas" "jugadas controles . tablero capturas" "avisos avisos avisos avisos avisos"}
+  .partida .partida__estado{grid-area:estado;display:grid}
+  .estado{flex-direction:column;align-items:flex-start;justify-content:space-between;padding:calc(var(--m)*.24) calc(var(--m)*.27)}
+  .estado__detalle{text-align:left;text-wrap:pretty}
+  .estado--dos .titular,.estado--largo .titular{max-width:none;font-size:calc(var(--m)*.53)}
+  .partida .partida__tablero{grid-area:tablero}
+  .partida .partida__capturas{grid-area:capturas;padding:0}
+  .partida .partida__coach,.partida .partida__mas{grid-area:panel}
+  .partida .partida__jugadas{grid-area:jugadas;max-height:calc(var(--m)*2);height:0;min-height:100%}
+  .partida .partida__controles{grid-area:controles;grid-template-rows:repeat(2,minmax(var(--m),1fr))}
+  .partida .partida__avisos{grid-area:avisos}
+  .partida__tablero > .tablero,.capturas > div{position:sticky;top:0}
+  /* La columna de la derecha del tablero: arriba las del rival, abajo las tuyas. */
+  .capturas__lista{flex-direction:column-reverse;height:calc(var(--m)*8)}
+  .capturas__fila{flex-direction:column;justify-content:flex-end;flex:0 1 50%;min-height:0;padding:calc(var(--m)*.12) 0;gap:2px}
+  .capturas__fila:last-child{justify-content:flex-start}
+  .capturas__piezas{flex-direction:column;flex:0 1 auto;min-height:0}
+  .capturas .pieza{flex:0 1 calc(var(--m)*.72);width:calc(var(--m)*.66);min-height:0}
+  .coach{display:flex;gap:calc(var(--m)*.2) 14px}
+  .partida[data-panel="coach"] .coach__acciones{align-self:end}
+  .partida[data-panel="mejor"] .coach__acciones{order:5;margin:0 calc(var(--m)*-.27) calc(max(14px,var(--m)*.27)*-1);width:calc(100% + var(--m)*.54);flex-basis:calc(100% + var(--m)*.54)}
+  .partida[data-panel="mejor"] #coach-mejor{flex:1;min-height:var(--m)}
+  .mas{display:grid;grid-template-rows:1fr auto auto}
+  .mas__menu .bloque{min-height:var(--m)}
+  .mas__aviso{grid-row:2}
+  /* Fin: el resultado ocupa también el sitio del coach. */
+  .partida:has(.resultado:not([hidden])) .partida__estado{grid-row:1/3}
+  .partida[data-panel="mas"]:has(.resultado:not([hidden])) .partida__estado{grid-row:1/2}
+  .resultado{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:1fr minmax(var(--m),auto)}
+  .resultado__texto{min-height:0;justify-content:space-between;padding:calc(var(--m)*.24) calc(var(--m)*.27)}
+  .resultado .titular{font-size:calc(var(--m)*1.05)}
+}
+.partida:has(.resultado:not([hidden])) .partida__coach{display:none}
+/* Baja: el tablero está fijo; las capturas van al final del panel. */
+@media (orientation:landscape) and (min-width:480px) and (max-height:599.98px),(min-width:480px) and (min-aspect-ratio:5/4) and (max-width:999.98px){
+  .partida > .partida__tablero{position:absolute}
+  .estado{min-height:max(68px,calc(var(--m)*1.1))}
+  .resultado__texto{min-height:0}
+  .partida__capturas{order:5}
+  .partida__controles .bloque{min-height:max(56px,calc(var(--m)*1.2))}
+  .coach{padding-top:12px;gap:10px 14px}
+}
+@media (prefers-reduced-motion:reduce){.estado--piensa::after{animation:none}.confeti__escaque{display:none}}
+@media (forced-colors:active){
+  .estado,.resultado__texto,.coach,.mas,.jugadas{border:1px solid CanvasText}
+  .jugada[aria-current="true"] > span{outline:2px solid Highlight}
+  .coach__escaques i,.muestra-color{forced-color-adjust:none}
+  .linea svg{color:CanvasText}
+}
+/* Pantallas muy estrechas: sitio reservado para tres líneas de detalle, y de la pieza elegida solo se dice cuál es (los puntos del tablero ya enseñan adónde va). */
+@media (max-width:379.98px),(orientation:landscape) and (min-width:480px) and (max-height:599.98px) and (max-width:699.98px){
+  .estado{min-height:82px}
+  .estado__destinos{display:none}
+}

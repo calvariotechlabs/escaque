@@ -1,5 +1,5 @@
-Las doce piezas de Escaque como SVG sueltos de 45×45 (mostrados a 180×180), dibujados a mano para este proyecto.
+Las doce piezas como SVG sueltos de 80×80 (mostrados a 180×180), dibujadas a mano para este proyecto, en los colores del estilo Azul.
 
-Cada archivo lleva su propio degradado con los valores de los tokens `piece-*`, ya resueltos: no heredan colores de la página. Úsalos para documentación, capturas o el README del repositorio. En la interfaz, pinta las piezas con el marcado de `components/Piece` para que los colores sigan a los tokens.
+Llevan los colores ya resueltos: no heredan los de la página. Son para documentación y capturas; en la interfaz se usa el marcado de `components/Piece`, que sigue a los tokens.
 
 Nombres: `rey`, `dama`, `torre`, `alfil`, `caballo`, `peon` más `-blanca` o `-negra`.

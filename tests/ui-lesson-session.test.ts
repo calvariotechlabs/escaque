@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import type { Lesson, LessonCheck } from "../src/lessons/types.js";
 import { checkLessonMove } from "../src/lessons/index.js";
 import { LessonSession, type CheckLessonMove } from "../src/ui/lesson-session.js";
-import { hintButtonLabel, movesLabel, stateLabel, progressSentence, hintsUsed } from "../src/ui/lessons-text.js";
+import { hintButtonLabel, movesLabel, stateLabel, hintsUsed } from "../src/ui/lessons-text.js";
 
 // Mate del pasillo: Te8#.
 const LESSON: Lesson = {
@@ -201,7 +201,6 @@ describe("textos de lecciones", () => {
     assert.equal(stateLabel("completada", 2), "Completada, con 2 pistas.");
     assert.equal(stateLabel("en-curso", 0), "En curso.");
     assert.equal(stateLabel("sin-empezar", 0), "Sin empezar.");
-    assert.deepEqual(progressSentence(2, 6), { count: "2 de 6", rest: "lecciones completadas." });
   });
 
   it("botón de pistas y uso de pistas", () => {
@@ -218,10 +217,9 @@ describe("textos de los primeros pasos", () => {
     const t = await import("../src/ui/lessons-text.js");
     assert.equal(t.GROUP_TITLE["primeros-pasos"], "Primeros pasos");
     assert.equal(t.GROUP_TITLE.tacticas, "Tácticas");
-    assert.equal(t.groupLessonPosition("primeros-pasos", 5, 9), "Primeros pasos · lección 5 de 9");
+    assert.equal(t.groupLessonPosition("primeros-pasos", 5, 9), "Primeros pasos, lección 5 de 9");
     assert.equal(t.groupLessonLabel("tacticas", 1), "Tácticas, lección 1: ");
     assert.equal(t.groupListLabel("primeros-pasos"), "Lecciones de primeros pasos");
-    assert.equal(t.groupDescription("tacticas", 6), "Seis posiciones para practicar jugadas clave: el enroque, la captura al paso, la coronación y los mates.");
     assert.equal(t.stateLabel("completada", 0, true), "Completada con ayuda.");
     assert.equal(t.stateLabel("completada", 2, true), "Completada con ayuda.");
     assert.equal(t.stateLabel("completada", 1, false), "Completada, con 1 pista.");
@@ -237,11 +235,8 @@ describe("textos de los primeros pasos", () => {
 
   it("contador de capturas", async () => {
     const t = await import("../src/ui/lessons-text.js");
-    const noun = { one: "un peón negro", many: "peones negros" };
-    assert.deepEqual(t.counterSentence(0, 3, noun), { count: "Capturas: 0 de 3.", rest: "Quedan tres peones negros." });
-    assert.deepEqual(t.counterSentence(1, 3, noun), { count: "Capturas: 1 de 3.", rest: "Quedan dos peones negros." });
-    assert.deepEqual(t.counterSentence(2, 3, noun), { count: "Capturas: 2 de 3.", rest: "Queda un peón negro." });
-    assert.deepEqual(t.counterSentence(3, 3, noun), { count: "Capturas: 3 de 3.", rest: "" });
+    assert.equal(t.counterText(0, 3), "Capturas: 0 de 3.");
+    assert.equal(t.counterText(3, 3), "Capturas: 3 de 3.");
   });
 
   it("anuncio de las casillas de ayuda", async () => {

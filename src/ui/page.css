@@ -1,168 +1,177 @@
-/* Maquetación de la pantalla de partida (diseño: docs/design/lienzo, «Partida · escritorio», «Partida · móvil» y «Coronación · móvil»). */
-body{margin:0;background:var(--surface);color:var(--ink);font:400 16px/24px var(--font-sans)}
-.pagina__cabecera,.partida{max-width:1120px;margin:0 auto;box-sizing:border-box;padding-left:max(var(--space-4),env(safe-area-inset-left,0px));padding-right:max(var(--space-4),env(safe-area-inset-right,0px))}
-.pagina__cabecera{padding-top:max(var(--space-4),env(safe-area-inset-top,0px));display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-2) var(--space-6)}
-.pagina__cabecera h1{margin:0;font:600 24px/28px var(--font-display)}
-/* Si nombre y navegación no caben en una fila (menos de unos 360 px), la navegación baja pero sigue a la derecha (CAL-404). */
-.pagina__cabecera .lecc-nav{margin-left:auto}
-/* Logo junto al nombre (CAL-387). Diseño: «Logo junto al nombre» del lienzo. Decorativo: lleva aria-hidden. */
-.pagina__cabecera h1.cabecera-marca{display:flex;align-items:center;gap:var(--space-2)}
-.cabecera-marca__logo{flex:none;display:block;width:24px;height:24px}
-@media (max-width:599px){.pagina__cabecera{column-gap:var(--space-2)}} /* con el logo, título y navegación solo caben en una fila de 390 px con el hueco de 8 px */
-.pagina__cabecera p{margin:0;font:400 14px/20px var(--font-sans);color:var(--ink-muted);flex-basis:100%}
-/* El subtítulo (modo y nivel) va en su propia línea bajo el nombre en todas las pantallas: la navegación queda siempre a la derecha (CAL-404). */
+/* Base de la página: la medida de la casilla, el fondo de tablero, la cabecera, el pie con el selector de estilo, los botones,
+   los diálogos, los avisos y «Acerca de». Diseño: docs/design, láminas «Nuevo · …» (issue #109).
 
-/* Subtítulo: corto en móvil y largo en escritorio, como en el lienzo. */
-.solo-escritorio{display:none}
-@media (min-width:860px){.solo-escritorio{display:inline}.solo-movil{display:none}}
+   Todo se mide en casillas (`--m`). Cuatro maquetaciones, que nunca coinciden:
+   - móvil: la de base, 8 casillas de ancho;
+   - tablet vertical: 12 casillas;
+   - ancha: 16 casillas de ancho (15 en pantallas 3:2 o menos anchas) por 10 de alto, sin desplazar la página;
+   - baja: el tablero queda fijo a la izquierda y el resto se desplaza a su derecha (móvil apaisado o zoom del 200 %). */
+:root{--m:calc(100cqw/8);--cols:8;--desfase:var(--m)}
+@media (min-width:700px) and (min-height:600px) and (max-aspect-ratio:1249/1000){:root{--m:calc(100cqw/12);--cols:12}}
+@media (min-width:1000px) and (min-height:600px) and (min-aspect-ratio:5/4){:root{--m:min(calc(100cqw/16),10vh);--cols:16;--hueco:1}}
+@media (min-width:1000px) and (min-height:600px) and (min-aspect-ratio:5/4) and (max-aspect-ratio:3/2){:root{--m:min(calc(100cqw/15),10vh);--cols:15;--hueco:0;--desfase:calc(var(--m)*1.5)}}
+@media (orientation:landscape) and (min-width:480px) and (max-height:599.98px),(min-width:480px) and (min-aspect-ratio:5/4) and (max-width:999.98px){:root{--m:calc(min(100dvh,50vw)/8)}}
 
-/* Móvil: estado, tablero, botones y jugadas, en el orden del documento. */
-.partida{padding-top:var(--space-4);padding-bottom:max(var(--space-8),env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-4)}
+*{box-sizing:border-box}
+html{background:var(--fondo-1);-webkit-text-size-adjust:100%;text-size-adjust:100%;overflow-x:clip}
+body{position:relative;container-type:inline-size;display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;margin:0;overflow-x:clip;isolation:isolate;color:var(--tinta);font:400 max(1.0625rem,calc(var(--m)*.215))/1.35 var(--font)}
+/* La página es el tablero: escaques del tamaño de los controles, alineados con ellos. */
+body::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:conic-gradient(var(--fondo-1) 25%,var(--fondo-2) 0 50%,var(--fondo-1) 0 75%,var(--fondo-2) 0) calc(50% + var(--desfase)) 0/calc(var(--m)*2) calc(var(--m)*2)}
+.cabecera,main,.pie{width:min(100%,calc(var(--cols)*var(--m)));margin-inline:auto}
+main{flex:1 0 auto}
+h1,h2,h3,p,ul,ol,dl,dd,fieldset{margin:0;padding:0;border:0;min-width:0}
+ul,ol{list-style:none}
+a{color:inherit}
+b,strong{font-weight:700}
+button,input,textarea{font:inherit;color:inherit}
+[hidden]{display:none !important}
+.solo-lector{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+:focus-visible{outline:4px solid var(--tinta);outline-offset:2px}
+[tabindex="-1"]:focus-visible{outline:none}
 
-/* Tablero y capturas: en una columna son dos elementos de la rejilla; desde 860 px, una columna propia. */
-.partida__izq{display:contents}
-.partida__tablero{min-width:0}
-/* Agrupa coach, botones y jugadas; solo es una caja propia en móvil apaisado. */
-.partida__panel{display:contents}
-.partida__controles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2)}
-.partida__controles .boton--principal,.partida__ancho{grid-column:1 / -1}
+.titular{font-weight:var(--peso-titulo);font-size:max(2.25rem,calc(var(--m)*.8));line-height:1.02;letter-spacing:-.025em;text-wrap:balance}
+.titulo{font-weight:var(--peso-titulo);font-size:max(1.625rem,calc(var(--m)*.5));line-height:1.1;letter-spacing:-.02em}
+.subtitulo{font-weight:700;font-size:max(1.1875rem,calc(var(--m)*.27));line-height:1.2}
+.menor{font-size:max(1rem,calc(var(--m)*.19))}
+.icono{width:max(24px,calc(var(--m)*.29));height:max(24px,calc(var(--m)*.29));flex:none;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.icono--puntos{stroke-width:4}
 
-/* Avisos de la app instalable (instalar, sin conexión, versión nueva): una región viva sobre el estado.
-   Vacía, sale del flujo para no dejar un hueco en la rejilla, pero sigue en el árbol de accesibilidad. */
-.avisos{min-width:0}
+/* Cabecera */
+.cabecera{display:flex;align-items:stretch;flex:none;height:max(var(--m),48px)}
+.cabecera__marca{display:flex;align-items:center;gap:calc(var(--m)*.22);flex:1 1 0;font-weight:var(--peso-titulo);font-size:max(1.25rem,calc(var(--m)*.4));letter-spacing:-.02em;line-height:1;white-space:nowrap}
+.cabecera__logo{display:grid;place-items:center;width:max(var(--m),48px);align-self:stretch;background:var(--fuerte);color:var(--sobre-fuerte)}
+.cabecera__logo .icono-pieza{width:76%}
+.nav{display:flex;flex:none}
+.nav__enlace{display:flex;align-items:center;justify-content:center;width:calc(var(--m)*2);min-width:5.5rem;font-weight:700;font-size:max(1rem,calc(var(--m)*.2));text-decoration:none}
+.nav__enlace[aria-current]{background:var(--panel);box-shadow:inset 0 calc(max(4px,var(--m)*.065)*-1) var(--tinta)}
+.nav__enlace:hover{text-decoration:underline;text-underline-offset:.25em;text-decoration-thickness:2px}
+.nav__enlace:focus-visible{outline-offset:-4px}
+.nav__enlace--ancho{display:none}
+
+/* Botones de casilla entera */
+.bloque{display:flex;align-items:center;gap:.6em;min-width:0;min-height:max(48px,calc(var(--m)*.95));padding:.35em max(12px,calc(var(--m)*.26));border:0;border-radius:0;background:var(--panel);color:var(--tinta);font-weight:700;font-size:max(1.0625rem,calc(var(--m)*.215));line-height:1.2;text-align:left;text-decoration:none;cursor:pointer;touch-action:manipulation}
+.bloque--fuerte{background:var(--fuerte);color:var(--sobre-fuerte)}
+.bloque--acento{background:var(--acento);color:var(--sobre-acento)}
+.bloque--turno{background:var(--turno);color:var(--sobre-turno)}
+.bloque--panel2{background:var(--panel-2);color:var(--tinta-2)}
+.boton{min-height:max(48px,calc(var(--m)*.66));padding:.3em max(16px,calc(var(--m)*.27));border:0;border-radius:0;background:var(--panel-2);color:var(--tinta-2);font-weight:700;line-height:1.2;cursor:pointer;touch-action:manipulation}
+.boton--principal{background:var(--acento);color:var(--sobre-acento)}
+.boton--panel{background:var(--panel);color:var(--tinta);box-shadow:inset 0 0 0 3px var(--tinta)}
+.bloque:focus-visible,.boton:focus-visible{outline:4px solid currentColor;outline-offset:-8px}
+@media (hover:hover){.bloque:hover,.boton:hover{text-decoration:underline;text-underline-offset:.2em;text-decoration-thickness:2px}}
+.bloque:disabled,.bloque[aria-disabled="true"],.boton:disabled,.boton[aria-disabled="true"]{background:var(--fondo-1);color:var(--tinta);box-shadow:none;outline:3px dashed var(--tinta);outline-offset:-3px;cursor:not-allowed;text-decoration:none}
+.boton[aria-disabled="true"]:focus-visible{outline-style:solid}
+
+/* Pie: selector de estilo y firma */
+.pie{display:flex;flex-wrap:wrap;align-items:center;flex:none;gap:0 calc(var(--m)*.3);min-height:var(--m);padding:0 max(12px,calc(var(--m)*.25)) env(safe-area-inset-bottom,0px);font-size:max(1rem,calc(var(--m)*.19))}
+.estilos{display:flex;align-items:center;flex:1 0 100%}
+.estilos__rotulo{display:none}
+.estilos__opciones{display:flex;justify-content:space-between;width:100%}
+.estilos__opcion{position:relative;display:grid;place-items:center;flex:1 1 0;height:max(48px,calc(var(--m)*.9));cursor:pointer}
+.estilos__opcion input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.muestra{display:block;width:26px;height:26px;border:2px solid var(--tinta);forced-color-adjust:none}
+.estilos__opcion:has(:checked) .muestra{outline:3px solid var(--tinta);outline-offset:3px}
+.estilos__opcion:has(:focus-visible){outline:3px solid var(--tinta);outline-offset:-3px}
+.estilos__opcion:hover .muestra{transform:scale(1.12)}
+.pie a{display:inline-flex;align-items:center;min-height:44px;text-underline-offset:.2em}
+.pie__firma,.pie__legal{white-space:nowrap}
+.pie__acerca,.pie__legal{margin-left:auto}
+
+/* Diálogos */
+.dialogo{width:min(100cqw - 24px,34rem);max-width:none;max-height:calc(100dvh - 24px);padding:max(18px,calc(var(--m)*.3));border:0;border-radius:0;outline:3px solid var(--tinta);background:var(--panel);color:var(--tinta);overflow:auto}
+.dialogo[open]{display:flex;flex-direction:column;gap:max(12px,calc(var(--m)*.2))}
+.dialogo::backdrop{background:var(--velo)}
+.dialogo__botones{display:flex;flex-wrap:wrap}
+.dialogo__botones .boton{flex:1 1 9rem}
+.dialogo--pgn{width:min(100cqw - 24px,40rem)}
+.dialogo--coronacion{width:auto;padding:0}
+.dialogo__titulo{padding:.5em .6em;font-weight:var(--peso-titulo);font-size:max(1.625rem,calc(var(--m)*.4));line-height:1.1;letter-spacing:-.02em}
+.coronacion__opciones{display:grid;grid-template-columns:repeat(4,minmax(0,max(84px,calc(var(--m)*1.4))))}
+.coronacion__opcion{display:grid;justify-items:center;gap:4px;padding:10px 4px 12px;border:0;border-radius:0;background:var(--square-light);color:var(--board-ink);font-weight:700;cursor:pointer}
+.coronacion__opcion:nth-child(even){background:var(--square-dark);color:var(--board-ink-dark)}
+.coronacion__opcion .pieza{width:max(60px,calc(var(--m)*.9));height:max(60px,calc(var(--m)*.9))}
+.coronacion__opcion:focus-visible,.coronacion__opcion:hover{background:var(--acento);color:var(--sobre-acento);outline:4px solid var(--sobre-acento);outline-offset:-4px}
+.pgn-campo{display:grid;gap:8px}
+.pgn-campo__etiqueta{font-weight:700}
+.pgn-campo__texto{width:100%;padding:12px;border:3px solid var(--tinta);border-radius:0;background:var(--panel);color:var(--tinta);line-height:1.4;resize:vertical}
+.pgn-campo__texto::placeholder{color:var(--tinta);opacity:.7}
+.pgn-campo__texto[aria-invalid="true"]{border-style:dashed}
+.pgn-archivo{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+.pgn-archivo__nombre{overflow-wrap:anywhere}
+.pgn-error{display:flex;gap:10px;padding:12px;background:var(--turno);color:var(--sobre-turno)}
+
+/* Avisos de la app instalable. La región viva vacía sale del flujo, pero sigue en el árbol de accesibilidad. */
+.avisos{position:sticky;bottom:0;z-index:4;width:100%}
 .avisos:empty{position:absolute;width:1px;height:1px;overflow:hidden}
+.aviso{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;padding:12px max(12px,calc(var(--m)*.25));background:var(--fuerte);color:var(--sobre-fuerte);line-height:1.3}
+.aviso__titulo{font-weight:700}
+.aviso__texto{flex:1 1 15rem}
+.aviso__acciones{display:flex;flex-wrap:wrap}
+.aviso .boton:not(.boton--principal){background:var(--panel);color:var(--tinta)}
 
-/* Tablet vertical (600 a 859 px): una columna como en móvil, con el tablero hasta 700 px, los botones en una fila y las jugadas debajo. */
-@media (min-width:600px) and (max-width:859px) and (min-height:501px){
-  .pagina__cabecera,.partida{max-width:732px}
-  .pagina__cabecera{padding-top:max(var(--space-6),env(safe-area-inset-top,0px))}
-  .pagina__cabecera h1{font-size:32px;line-height:36px}
-  .pagina__cabecera h1.cabecera-marca{gap:var(--space-3)}
-  .cabecera-marca__logo{width:36px;height:36px}
-  .partida{padding-top:var(--space-6);gap:var(--space-6)}
-  .partida .tablero{width:100%}
-  .partida__controles{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
-  .partida__controles .boton--principal{grid-column:auto}
-  .solo-escritorio{display:inline}
-  .solo-movil{display:none}
+/* La máquina piensa: casillas que se encienden por turnos */
+.espera{height:10px;background:repeating-linear-gradient(90deg,currentColor 0 10px,transparent 0 20px);animation:espera 1s linear infinite}
+@keyframes espera{to{background-position-x:20px}}
+@media (prefers-reduced-motion:reduce){.espera{animation:none;opacity:.6}}
+
+/* Acerca de */
+.acerca__intro{display:grid;align-content:start;gap:calc(var(--m)*.3);padding:calc(var(--m)*.3) max(12px,calc(var(--m)*.26))}
+.acerca__intro p{max-width:34em}
+.acerca__datos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.acerca__datos li{display:flex;flex-direction:column;gap:.4em;min-height:calc(var(--m)*2.6);padding:max(12px,calc(var(--m)*.26));background:var(--panel)}
+.acerca__datos li:nth-child(2),.acerca__datos li:nth-child(3){background:var(--panel-2);color:var(--tinta-2)}
+.acerca__datos .icono-pieza{width:max(48px,calc(var(--m)*.9));margin:0 0 auto -.5em}
+.acerca .titulo{font-size:max(1.375rem,calc(var(--m)*.35))}
+.acerca__firma{display:grid;gap:.4em;padding:max(14px,calc(var(--m)*.26));background:var(--turno);color:var(--sobre-turno)}
+.acerca__acciones{display:grid}
+.acerca__licencias{padding:max(12px,calc(var(--m)*.26));font-size:max(1rem,calc(var(--m)*.19))}
+
+@media (min-width:700px) and (min-height:600px) and (max-aspect-ratio:1249/1000),(min-width:1000px) and (min-height:600px) and (min-aspect-ratio:5/4){
+  .nav__enlace--ancho{display:flex}
+  .pie{flex-wrap:nowrap}
+  .pie .pie__acerca{display:none}
+  .estilos{flex:none;gap:calc(var(--m)*.3)}
+  .estilos__rotulo{display:grid;width:6em;line-height:1.2}
+  .estilos__opciones{width:auto}
+  .estilos__opcion{width:44px;flex:none}
+  .pie__firma{margin-left:auto}
+  .pie__legal{margin-left:0}
+  .acerca__acciones{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (min-width:700px) and (min-height:600px) and (max-aspect-ratio:1249/1000){
+  .nav__enlace{width:calc(var(--m)*1.75);min-width:0}
+  .titular{font-size:calc(var(--m)*1.02)}
+  .estilos__rotulo{width:5.5em}
+}
+@media (min-width:1000px) and (min-height:600px) and (min-aspect-ratio:5/4){
+  /* La navegación empieza donde empieza el tablero. */
+  .cabecera__marca{flex:none;width:calc((6 + var(--hueco))*var(--m))}
+  .nav__enlace{justify-content:flex-start;padding-left:calc(var(--m)*.2);min-width:0}
+  .titular{font-size:calc(var(--m)*.86)}
+  .acerca{display:grid;grid-template-columns:calc(var(--m)*7) minmax(0,1fr);grid-template-rows:auto 1fr auto auto;grid-template-areas:"intro datos" "firma datos" "acciones acciones" "lic lic"}
+  .acerca__intro{grid-area:intro}.acerca__datos{grid-area:datos}.acerca__firma{grid-area:firma;align-self:end}.acerca__acciones{grid-area:acciones}.acerca__licencias{grid-area:lic}
+  .acerca__datos li{min-height:calc(var(--m)*3)}
 }
 
-/* Escritorio y tablet horizontal (desde 860 px): tablero a la izquierda; avisos, estado, jugadas y botones a la derecha. */
-@media (min-width:860px){
-  .pagina__cabecera{padding-top:max(var(--space-6),env(safe-area-inset-top,0px))}
-  .pagina__cabecera h1{font-size:32px;line-height:36px}
-  .pagina__cabecera h1.cabecera-marca{gap:var(--space-3)}
-  .cabecera-marca__logo{width:36px;height:36px}
-  .partida{padding-top:var(--space-6);grid-template-columns:minmax(0,680px) minmax(300px,420px);grid-template-rows:auto auto auto auto 1fr;grid-template-areas:"tablero avisos" "tablero estado" "tablero coach" "tablero jugadas" "tablero controles";column-gap:var(--space-8);align-items:start}
-  .partida:has(.avisos:empty){grid-template-rows:auto auto auto 1fr;grid-template-areas:"tablero estado" "tablero coach" "tablero jugadas" "tablero controles"}
-  .partida__avisos{grid-area:avisos}
-  .partida__estado{grid-area:estado}
-  .partida__coach{grid-area:coach}
-  .partida__izq{display:flex;flex-direction:column;gap:var(--space-4);grid-area:tablero;min-width:0}
-  .partida__jugadas{grid-area:jugadas}
-  .partida__controles{grid-area:controles}
-  .partida .tema-tablero{grid-area:tema}
+/* Baja: tablero fijo a la izquierda. */
+@media (orientation:landscape) and (min-width:480px) and (max-height:599.98px),(min-width:480px) and (min-aspect-ratio:5/4) and (max-width:999.98px){
+  body{--izq:env(safe-area-inset-left,0px);container-type:normal;padding:0 env(safe-area-inset-right,0px) 0 var(--izq)}
+  body:has(.con-tablero:not([hidden])){padding-left:calc(var(--m)*8 + var(--izq))}
+  .cabecera,main,.pie{width:100%}
+  .titular{font-size:clamp(1.75rem,calc(var(--m)*.64),3rem)}
+  .nav__enlace{width:auto;min-width:0;padding:0 clamp(8px,1.6vw,22px)}
+  .cabecera{height:max(48px,var(--m))}
+  .dialogo{width:min(100vw - 24px,34rem)}
+  .con-tablero .tablero{position:fixed;z-index:1;left:var(--izq);top:0}
+  .acerca__datos li{min-height:0}
 }
-
-/* Móvil apaisado (alto menor de 500 px): el tablero se limita por el alto y el panel pasa a la derecha
-   (lienzo «Móvil · horizontal · partida con coach»). El título va en la columna del panel, el estado queda fijo
-   y coach, botones y jugadas comparten una región con scroll propio; los botones se quedan arriba de esa región. */
-@media (orientation:landscape) and (max-height:500px){
-  :root{--tablero-ancho:calc(100dvh - 2 * var(--space-4));--cab-alto:44px}
-  .pagina__cabecera,.partida{max-width:none;margin:0}
-  .pagina__cabecera{position:absolute;top:max(var(--space-4),env(safe-area-inset-top,0px));left:calc(max(var(--space-6),env(safe-area-inset-left,0px)) + var(--tablero-ancho) + var(--space-6));right:max(var(--space-6),env(safe-area-inset-right,0px));padding:0;box-sizing:border-box}
-  .pagina__cabecera h1{font-size:20px;line-height:24px}
-  .pagina__cabecera h1.cabecera-marca{gap:var(--space-2)}
-  .cabecera-marca__logo{width:24px;height:24px}
-  .pagina__cabecera{column-gap:var(--space-2)} /* con el logo de GitHub (CAL-385) la fila no cabe en 844 px con el hueco de 24 px */
-  /* En apaisado va el subtítulo corto aunque el ancho pase de 860 px (un móvil grande). */
-  .solo-escritorio{display:none}
-  .solo-movil{display:inline}
-  /* El subtítulo se pisaba con el estado: la cabecera queda en una sola fila y el nivel va en el estado (CAL-390).
-     El subtítulo sigue en el árbol de accesibilidad, solo sin verse. */
-  /* La navegación baja a una segunda línea cuando no cabe junto al nombre (CAL-405, lienzo «Navegación en apaisado estrecho»):
-     con space-between una línea con un solo elemento lo deja a la izquierda, y el margen negativo alinea el texto de «Jugar» con el logo. */
-  .pagina__cabecera{flex-wrap:wrap;row-gap:0}
-  .pagina__cabecera .lecc-nav{margin-left:calc(-1 * var(--space-3))}
-  #cabecera-sub{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
-  .estado__sub{display:block}
-  .partida__estado .estado{padding:var(--space-2) var(--space-3)}
-  .partida{box-sizing:border-box;height:100dvh;padding:max(var(--space-4),env(safe-area-inset-top,0px)) max(var(--space-6),env(safe-area-inset-right,0px)) max(var(--space-4),env(safe-area-inset-bottom,0px)) max(var(--space-6),env(safe-area-inset-left,0px));grid-template-columns:var(--tablero-ancho) minmax(0,1fr);grid-template-rows:var(--cab-alto) auto auto minmax(0,1fr);grid-template-areas:"tablero titulo" "tablero avisos" "tablero estado" "tablero panel";gap:var(--space-2) var(--space-6)}
-  .partida:has(.avisos:empty){grid-template-rows:var(--cab-alto) auto minmax(0,1fr);grid-template-areas:"tablero titulo" "tablero estado" "tablero panel"}
-  .pagina__cabecera ~ .partida::before{content:"";grid-area:titulo}
-  .partida .tablero{width:100%}
-  .partida__avisos{grid-area:avisos}
-  .partida__estado{grid-area:estado}
-  .partida__izq{display:contents}
-  .partida__tablero{grid-area:tablero}
-  .partida__panel{display:flex;flex-direction:column;grid-area:panel;min-height:0;overflow:auto;gap:var(--space-2);padding:2px;scroll-padding-top:60px}
-  .partida__panel > *{flex:none}
-  .partida__panel:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
-  .partida__coach{padding:var(--space-3);gap:var(--space-3)}
-  /* Los cuatro botones en una fila, fijos arriba de la región; el texto pasa a dos líneas. */
-  .partida__controles{order:-1;position:sticky;top:0;z-index:1;grid-template-columns:repeat(4,minmax(0,1fr));padding-bottom:var(--space-2);background:var(--surface)}
-  .partida__controles .boton,.partida__controles .boton--principal,.partida__ancho{grid-column:auto;padding:4px 6px;font-size:13px;line-height:16px}
-  .partida__panel > .capturas{padding:var(--space-2) var(--space-3);gap:var(--space-1)}
-  .partida__panel > .capturas:has(.capturas__vacio){column-gap:var(--space-3)}
-  .partida__jugadas{padding:var(--space-2) var(--space-4)}
-  .partida__jugadas .jugadas__titulo{font-size:16px;line-height:24px;margin-bottom:var(--space-1)}
-  /* El aviso se compacta: texto a la izquierda y botones a la derecha, para dejar sitio al panel. */
-  .aviso{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 var(--space-3);padding:var(--space-2) var(--space-3)}
-  .aviso__titulo,.aviso__texto{grid-column:1}
-  .aviso__acciones{grid-column:2;grid-row:1 / span 2;flex-direction:column}
+/* Columna derecha estrecha: el nombre de la marca deja sitio a la navegación, el logo sigue. */
+@media (orientation:landscape) and (min-width:480px) and (max-height:599.98px) and (max-width:700px),(min-width:480px) and (min-aspect-ratio:5/4) and (max-width:700px){
+  body:has(.con-tablero:not([hidden])) .cabecera__marca > span:last-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 }
-
-/* Móvil apaisado estrecho (CAL-405): la columna derecha mide el ancho menos el alto menos 40 px y, por debajo de unos 330 px, la navegación
-   baja a una segunda línea (arriba), así que la fila del título necesita sitio para las dos. Se reserva con unos píxeles de margen:
-   si sobran, la fila es algo más alta de lo necesario, nunca se pisa con el estado. */
-@media (orientation:landscape) and (max-height:500px) and (max-width:calc(100vh + 376px)){
-  :root{--cab-alto:68px}
-  /* Los cuatro botones no caben en una fila de unos 230 px (CAL-407): dos columnas de dos filas. */
-  .partida__controles{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (forced-colors:active){
+  .bloque,.boton,.nav__enlace[aria-current],.opcion,.dialogo{border:1px solid ButtonText}
+  .nav__enlace[aria-current]{border-bottom-width:6px}
+  .opcion:has(:checked){outline:4px solid Highlight;outline-offset:-4px}
+  .espera{forced-color-adjust:none;color:CanvasText}
 }
-
-/* Los botones responden al toque sin esperar al doble toque de zoom. */
-.boton,.jugada{touch-action:manipulation}
-
-/* Los tableros que se juegan (partida y lecciones) reciben el arrastre con el dedo sin desplazar la página,
-   y una pulsación larga no selecciona texto ni abre el menú de Safari en iOS, que cortaría el gesto. */
-.tablero--jugable .tablero__rejilla{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.casilla[data-square]{cursor:pointer}
-
-/* Arrastre con el dedo (lienzo «Móvil · arrastrar con el dedo»): la pieza sube sobre el dedo con sombra, en su casilla
-   queda una copia tenue, la casilla de debajo lleva un borde grueso y su nombre va en una etiqueta junto a la pieza. */
-.pieza--elevada{filter:drop-shadow(0 6px 5px rgba(0,0,0,.4))}
-.casilla > .pieza.pieza--origen{position:absolute;inset:0;opacity:.3;pointer-events:none}
-.casilla[data-bajo-dedo]::before{inset:0;background:color-mix(in srgb,var(--mark-selected) 60%,transparent);box-shadow:inset 0 0 0 4px var(--board-ink)}
-.arrastre__etiqueta{position:absolute;z-index:5;padding:2px var(--space-2);border-radius:var(--radius-sm);background:var(--accent);color:var(--on-accent);font:500 14px/20px var(--font-mono);pointer-events:none;white-space:nowrap}
-@media (forced-colors: active){
-  .casilla[data-bajo-dedo]{outline:4px solid CanvasText;outline-offset:-4px}
-  .arrastre__etiqueta{border:1px solid CanvasText}
-}
-
-/* Diálogo modal de coronación: fondo del lienzo «Coronación · móvil». */
-.coronacion-dialogo{padding:0;border:0;background:none;max-width:calc(100vw - 2 * var(--space-4))}
-.coronacion-dialogo::backdrop{background:var(--velo)}
-
-/* Diálogo modal para confirmar una partida nueva (lienzo «Nueva partida · móvil»). */
-.confirmacion{box-sizing:border-box;width:calc(100% - 2 * var(--space-4));max-width:340px;background:var(--surface-raised);color:var(--ink);border:1px solid var(--control-border);border-radius:var(--radius-md);padding:var(--space-4)}
-.confirmacion[open]{display:flex;flex-direction:column;gap:var(--space-3)}
-.confirmacion::backdrop{background:var(--velo)}
-.confirmacion__titulo{margin:0;font:600 20px/28px var(--font-display)}
-.confirmacion__texto{margin:0;font:400 14px/20px var(--font-sans);color:var(--ink-muted)}
-.confirmacion__botones{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2);margin-top:var(--space-1)}
-
-/* Texto solo para lectores de pantalla (anuncios de jugadas). */
-.solo-lector{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
-
-/* `hidden` debe ganar al display:grid de la lista del diseño. */
-.jugadas__lista[hidden]{display:none}
-
-/* Piezas que se mueven (lienzo «Piezas que se mueven», CAL-391): la casilla de la pieza que viaja queda por
-   encima de las demás y la pieza no recoge clics mientras pasa por encima de otras casillas. */
-.casilla--anima{z-index:4}
-.casilla--anima > .pieza{pointer-events:none}
-/* Copias que solo existen durante la animación: la capturada, debajo de la que llega, y el peón que corona. */
-.casilla > .pieza.pieza--copia{position:absolute;inset:0;pointer-events:none}
-.casilla > .pieza.pieza--capturada{z-index:0}
-.casilla > .pieza.pieza--corona{z-index:2}

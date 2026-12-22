@@ -1,5 +1,3 @@
-Lista de jugadas en notación algebraica, en dos columnas (blancas y negras) numeradas por jugada.
+Jugadas en notación española, por parejas.
 
-**Quién lo aporta.** Las jugadas ya escritas en español (`Cf3`, `Axe5+`) y la posición actual. La jugada actual lleva `aria-current="true"`, relleno `accent` y negrita. Cada jugada es un botón para saltar a esa posición.
-
-**No hagas.** No muestres letras inglesas (N, B, R, Q, K) y no distingas la jugada actual solo por color. Sin jugadas, muestra «Aún no hay jugadas.» en `body-sm`.
+**Reglas.** Cada jugada es un botón que lleva a esa posición. La que se mira va en `fuerte` con `aria-current="true"`. Letras españolas de pieza (C, A, T, D, R). La lista se desplaza dentro de su bloque hasta la última.

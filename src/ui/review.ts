@@ -56,7 +56,7 @@ export function reviewMoves(game: Game): ReviewMove[] {
         from: record.from,
         to: record.to,
         fenAfter: record.fenAfter,
-        job: { ply: entry.ply, fen: game.startFen, moves: uci.slice(0, entry.ply - 1), move: uci[entry.ply - 1]!, label, previous: false },
+        job: { ply: entry.ply, fen: game.startFen, moves: uci.slice(0, entry.ply - 1), move: uci[entry.ply - 1]!, label },
       });
     }
   }
@@ -333,7 +333,7 @@ export const REVIEW_TEXT = {
   noKeyYet: "Todavía no hay errores clave en las jugadas revisadas.",
   listNote: "Triángulo: error. Círculo discontinuo: imprecisión.",
   curveCaption:
-    "Valores en peones, vistos por las blancas: arriba, ventaja blanca; abajo, ventaja negra. La línea discontinua es la igualdad. Marca clara: jugada de las blancas; marca oscura: de las negras. Bajo la curva, el número de jugada.",
+    "Cuando la curva sube, van mejor las blancas; cuando baja, las negras. Las marcas claras son jugadas de las blancas y las oscuras, de las negras.",
   failedTitle: "No se pudo revisar la partida.",
   failedText: `${ENGINE_NAME} no ha podido analizar las jugadas. Tu partida sigue guardada en este dispositivo.`,
   retry: "Reintentar",

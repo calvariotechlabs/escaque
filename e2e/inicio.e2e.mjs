@@ -96,32 +96,46 @@ describe("pantalla de inicio compacta", () => {
     assert.ok(box.top >= 0 && box.bottom <= box.h, "el botón no sale de la pantalla");
   });
 
-  test("580×900: sin barra flotando (fondo y línea solo cuando está pegada); 390×500: pegada abajo con su línea", async () => {
-    const sep = `getComputedStyle(document.querySelector('.ajustes__acciones'), '::before').opacity`;
-    await page.call("Emulation.setDeviceMetricsOverride", { width: 580, height: 900, deviceScaleFactor: 1, mobile: true });
-    await page.goto(base + "/?v=580x900b#/jugar");
-    if (!(await page.eval(`CSS.supports('container-type', 'scroll-state')`))) return; // sin consultas de estado de desplazamiento la barra se ve siempre (alternativa a propósito)
-    await page.waitFor(`!document.getElementById('pantalla-ajustes').hidden`, { what: "pantalla de ajustes" });
-    assert.equal(await page.eval(sep), "0", "en reposo la barra no pinta fondo ni línea");
-    await page.call("Emulation.setDeviceMetricsOverride", { width: 390, height: 500, deviceScaleFactor: 1, mobile: true });
-    await page.goto(base + "/?v=390x500#/jugar");
-    await page.waitFor(`!document.getElementById('pantalla-ajustes').hidden`, { what: "pantalla de ajustes" });
-    await page.waitFor(`${sep} === '1'`, { what: "línea de la barra pegada" });
-    const r = await page.eval(`(() => { const b = document.querySelector('#ajustes [type=submit]').getBoundingClientRect(); return { bottom: b.bottom, h: window.innerHeight }; })()`);
-    assert.ok(r.bottom <= r.h && r.h - r.bottom < 24, `el botón queda pegado abajo (${Math.round(r.bottom)} de ${r.h})`);
+  test("mover una pieza en el tablero del inicio empieza la partida con esa jugada", async () => {
+    await page.call("Emulation.setDeviceMetricsOverride", { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
+    await page.eval(`localStorage.clear()`);
+    await page.goto(base + "/?mover#/jugar");
+    await page.waitFor(`document.querySelector('#tablero-inicio [data-square=e2]')`, { what: "tablero del inicio" });
+    await page.eval(`document.getElementById('nivel-facil').click()`);
+    // Con el teclado: el foco del tablero empieza en el peón de e2.
+    await page.eval(`document.querySelector('#tablero-inicio [data-square=e2]').focus()`);
+    for (const key of ["Enter", "ArrowUp", "ArrowUp", "Enter"]) await page.press(key);
+    await page.waitFor(`!document.getElementById('pantalla-partida').hidden`, { what: "partida" });
+    assert.equal(await page.eval(`document.querySelector('#lista-jugadas .jugada').textContent`), "e4");
+    assert.equal(await page.eval(`Boolean(document.activeElement.closest('#tablero'))`), true, "el foco sigue en el tablero");
+    await page.waitFor(`document.querySelectorAll('#lista-jugadas .jugada').length === 2`, { what: "respuesta de la máquina" });
+    await page.waitFor(`!document.getElementById('estado').classList.contains('estado--piensa')`);
+    assert.equal(await page.eval(`Boolean(document.activeElement.closest('#tablero'))`), true, "y también al contestar la máquina");
+    assert.match(await page.eval(`JSON.parse(localStorage.getItem('escaque:partida')).level`), /facil/);
   });
 
-  test("cada opción enlaza su descripción y solo se ve la de la elegida", async () => {
+  test("con «Negras» el tablero del inicio se ve desde tu lado y tocarlo empieza la partida", async () => {
+    await page.eval(`localStorage.clear()`);
+    await page.goto(base + "/?negras#/jugar");
+    await page.waitFor(`document.querySelector('#tablero-inicio [data-square=e2]')`, { what: "tablero del inicio" });
+    await page.eval(`document.getElementById('color-negras').click()`);
+    assert.equal(await page.eval(`document.querySelector('#tablero-inicio [data-square]').dataset.square`), "h1");
+    await page.eval(`document.querySelector('#tablero-inicio [data-square=e7]').click()`);
+    await page.waitFor(`!document.getElementById('pantalla-partida').hidden`, { what: "partida" });
+    assert.equal(await page.eval(`JSON.parse(localStorage.getItem('escaque:partida')).player`), "b");
+    await page.eval(`localStorage.clear()`);
+    await page.goto(base + "/?vuelta#/jugar");
+    await page.waitFor(`!document.getElementById('pantalla-ajustes').hidden`, { what: "inicio" });
+  });
+
+  test("cada opción enlaza su descripción; en pantallas grandes se ven las de los niveles", async () => {
     await page.call("Emulation.setDeviceMetricsOverride", { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
     const info = await page.eval(`[...document.querySelectorAll('#ajustes input[type=radio]')].map((i) => { const d = document.getElementById(i.getAttribute('aria-describedby')); return { id: i.id, ok: Boolean(d && d.textContent.trim()), visible: d ? d.getBoundingClientRect().width > 2 : false, checked: i.checked }; })`);
-    assert.equal(info.length, 8);
+    assert.equal(info.length, 6);
     for (const o of info) {
       assert.equal(o.ok, true, `${o.id} tiene descripción enlazada`);
-      assert.equal(o.visible, o.checked, `${o.id}: solo se ve la descripción de la opción elegida`);
+      assert.equal(o.visible, o.id.startsWith('nivel'), `${o.id}: se ven las de los niveles y no las de los colores`);
     }
-    await page.eval(`document.getElementById('nivel-dificil').click()`);
-    assert.equal(await page.eval(`document.getElementById('nivel-dificil-d').getBoundingClientRect().width > 2`), true);
-    assert.equal(await page.eval(`document.getElementById('nivel-medio-d').getBoundingClientRect().width > 2`), false);
   });
 
   test("con el teclado: las flechas cambian de opción dentro del grupo y Tab pasa al siguiente", async () => {
@@ -133,24 +147,19 @@ describe("pantalla de inicio compacta", () => {
     assert.equal(await page.eval(`document.activeElement.id`), "nivel-dificil");
     assert.equal(await page.eval(`document.getElementById('nivel-dificil').checked`), true);
   });
-  // Revisión visual 2 (CAL-403): en móvil apaisado la cabecera dejaba el logo pegado al borde y «Blancas» se partía en dos líneas.
   for (const [name, width, height] of [["844×390", 844, 390], ["667×375", 667, 375], ["568×320", 568, 320]]) {
-    test(`móvil apaisado ${name}: la cabecera respeta el margen y los nombres no se parten`, async () => {
+    test(`móvil apaisado ${name}: el tablero llena el alto y nada lo pisa`, async () => {
       await page.call("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: true });
       await page.goto(base + `/?apaisado=${width}#/jugar`);
       await page.waitFor(`!document.getElementById('pantalla-ajustes').hidden`, { what: "pantalla de ajustes" });
       const m = await page.eval(`(() => {
-        const cab = document.querySelector('.pagina__cabecera');
-        const logo = cab.querySelector('.cabecera-marca__logo').getBoundingClientRect();
-        const nav = cab.querySelector('nav').getBoundingClientRect();
-        const titulo = document.querySelector('#pantalla-ajustes h2').getBoundingClientRect();
+        const r = (s) => document.querySelector(s).getBoundingClientRect();
         const lineas = [...document.querySelectorAll('#ajustes .opcion__nombre')].map((n) => ({ id: n.textContent.trim(), h: n.getBoundingClientRect().height }));
-        return { position: getComputedStyle(cab).position, logoLeft: logo.left, navRight: nav.right, w: window.innerWidth, tituloLeft: titulo.left, lineas };
+        return { tablero: r('#tablero-inicio .tablero').toJSON(), cab: r('.cabecera').toJSON(), titulo: r('#titulo-ajustes').toJSON(), nav: r('.nav').toJSON(), w: innerWidth, h: innerHeight, lineas };
       })()`);
-      assert.equal(m.position, "static", "la cabecera no flota sobre el contenido");
-      assert.ok(m.logoLeft >= 16, `el logo no pega al borde (x=${m.logoLeft})`);
-      assert.ok(m.navRight <= m.w - 16, `la navegación no pega al borde derecho (${m.navRight} de ${m.w})`);
-      assert.ok(Math.abs(m.logoLeft - m.tituloLeft) <= 1, `logo y contenido comparten margen izquierdo (${m.logoLeft} y ${m.tituloLeft})`);
+      assert.ok(m.tablero.top === 0 && m.tablero.bottom <= m.h + 0.5, `el tablero se ve entero (${m.tablero.bottom} de ${m.h})`);
+      assert.ok(m.cab.left >= m.tablero.right - 0.5 && m.titulo.left >= m.tablero.right - 0.5, "la cabecera y el contenido empiezan donde acaba el tablero");
+      assert.ok(m.nav.right <= m.w + 0.5, "la navegación cabe");
       for (const l of m.lineas) assert.ok(l.h <= 32, `«${l.id}» cabe en una línea (${l.h} px de alto)`);
     });
   }

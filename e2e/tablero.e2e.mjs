@@ -46,52 +46,81 @@ after(async () => {
 });
 
 
-/** Abre la web y empieza una partida de dos jugadores. */
-async function startTwoPlayers(page) {
-  await page.goto(base + "/#/jugar"); // perfil de Chrome nuevo: sin partida guardada
-  await page.waitFor(`!document.getElementById('pantalla-ajustes').hidden`, { what: "pantalla de ajustes" });
-  await page.eval(`document.getElementById('modo-dos').click()`);
-  await page.eval(`document.querySelector('#pantalla-ajustes button[type=submit]').click()`);
-  await page.waitFor(`!document.getElementById('pantalla-partida').hidden`, { what: "pantalla de partida" });
-}
+const look = (page) =>
+  page.eval(`(() => {
+    const css = (e, p) => getComputedStyle(e)[p];
+    return { casilla: css(document.querySelector('.tablero .casilla--oscura'), 'backgroundColor'), estilo: document.documentElement.getAttribute('data-estilo'), elegido: document.querySelector('#selector-estilo input:checked').value, nombre: document.getElementById('estilo-nombre').textContent, barra: document.querySelector('meta[name=theme-color]').content, fuente: css(document.body, 'fontFamily') };
+  })()`);
+const ready = (page) => page.waitFor(`document.querySelector('.tablero .casilla--oscura') && document.querySelector('#selector-estilo input:checked')`, { what: "tablero y selector" });
+const scheme = (page, value) => page.call("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value }] });
 
-// Tras recargar, el tablero se pinta un instante después de que el tema ya esté puesto: se espera a que haya casillas.
-const darkSquare = async (page) => {
-  await page.waitFor(`document.querySelector('#tablero .casilla--oscura')`, { what: "casillas del tablero" });
-  return page.eval(`getComputedStyle(document.querySelector('#tablero .casilla--oscura')).backgroundColor`);
-};
-
-describe("tablero a elegir de extremo a extremo (CAL-397)", () => {
+describe("estilo a elegir de extremo a extremo (issue #109)", () => {
   let page;
   before(async () => {
     page = await browser.newPage();
   });
 
-  test("por defecto se ve Bosque y el selector lo marca", async () => {
-    await startTwoPlayers(page);
-    assert.equal(await darkSquare(page), "rgb(74, 122, 88)");
-    assert.equal(await page.eval(`document.documentElement.hasAttribute('data-tablero')`), false);
-    assert.equal(await page.eval(`document.getElementById('tablero-bosque').checked`), true);
+  test("sin elegir nada se ve Azul, u Ónix si el dispositivo está en modo oscuro", async () => {
+    await scheme(page, "light");
+    await page.goto(base + "/#/jugar");
+    await ready(page);
+    const light = await look(page);
+    assert.equal(light.casilla, "rgb(102, 133, 242)");
+    assert.equal(light.estilo, null);
+    assert.equal(light.elegido, "azul");
+    assert.match(light.fuente, /Gabarito/);
+    await scheme(page, "dark");
+    await page.waitFor(`document.querySelector('#selector-estilo input:checked').value === 'onix'`, { what: "Ónix en modo oscuro" });
+    const dark = await look(page);
+    assert.equal(dark.casilla, "rgb(75, 75, 82)");
+    assert.equal(dark.nombre, "Ónix");
+    assert.equal(dark.barra, "#111113");
+    await scheme(page, "light");
   });
 
-  test("elegir Nogal cambia las casillas y se recuerda al recargar", async () => {
-    await page.eval(`document.getElementById('tablero-nogal').click()`);
-    assert.equal(await darkSquare(page), "rgb(162, 105, 61)");
-    assert.equal(await page.eval(`document.documentElement.dataset.tablero`), "nogal");
+  test("los nueve estilos cambian el tablero y dicen su nombre", async () => {
+    // Azul ya está marcado al entrar: elegir otro antes hace que también Azul cuente como cambio.
+    await page.eval(`document.querySelector('#selector-estilo input[value=titanio]').click()`);
+    const seen = new Set();
+    const names = [];
+    for (const id of await page.eval(`[...document.querySelectorAll('#selector-estilo input')].map((i) => i.value)`)) {
+      await page.eval(`document.querySelector('#selector-estilo input[value=${id}]').click()`);
+      const now = await look(page);
+      assert.equal(now.estilo, id);
+      seen.add(now.casilla);
+      names.push(now.nombre);
+    }
+    assert.equal(seen.size, 9, "cada estilo tiene su propio color de casilla");
+    assert.deepEqual(names, ["Azul", "Granate", "Contraste", "Ónix", "Esmeralda", "Medianoche", "Cobre", "Mármol", "Titanio"]);
+  });
+
+  test("el elegido se recuerda al recargar, manda sobre el modo oscuro y está puesto antes de pintar", async () => {
+    await page.eval(`document.querySelector('#selector-estilo input[value=esmeralda]').click()`);
+    await scheme(page, "dark");
     await page.reload();
-    await page.waitFor(`document.documentElement.dataset.tablero === 'nogal' && document.getElementById('tablero-nogal').checked`, { what: "Nogal recordado" });
-    assert.equal(await darkSquare(page), "rgb(162, 105, 61)");
+    await page.waitFor(`document.documentElement.dataset.estilo === 'esmeralda'`, { what: "Esmeralda recordado" });
+    await ready(page);
+    assert.equal((await look(page)).casilla, "rgb(55, 137, 107)");
+    assert.equal((await look(page)).elegido, "esmeralda");
+    await scheme(page, "light");
   });
 
-  test("las flechas llevan colores fijos, iguales con cualquier interfaz", async () => {
-    const arrow = await page.eval(`(() => { const s = getComputedStyle(document.documentElement); return [s.getPropertyValue('--arrow-best').trim(), s.getPropertyValue('--arrow-yours').trim()]; })()`);
-    assert.deepEqual(arrow, ["#0a5f78", "#1d2027"]);
-  });
-
-  test("un valor guardado que no es válido vuelve a Bosque", async () => {
-    await page.eval(`localStorage.setItem('escaque:tablero', 'x<y')`);
+  test("un valor guardado que no es válido vuelve al de entrada", async () => {
+    await page.eval(`localStorage.setItem('escaque:estilo', 'x<y')`);
     await page.reload();
-    await page.waitFor(`document.getElementById('tablero-bosque')?.checked === true`, { what: "Bosque por defecto" });
-    assert.equal(await page.eval(`document.documentElement.hasAttribute('data-tablero')`), false);
+    await ready(page);
+    assert.equal((await look(page)).estilo, null);
+    assert.equal((await look(page)).elegido, "azul");
   });
+
+  test("los nueve se eligen también con el teclado y tienen nombre", async () => {
+    const names = await page.eval(`[...document.querySelectorAll('#selector-estilo input')].map((i) => (i.getAttribute('aria-label') ?? i.labels[0]?.textContent ?? '').trim())`);
+    assert.equal(names.length, 9);
+    assert.ok(names.every((n) => n !== ""), names.join(", "));
+    await page.eval(`document.querySelector('#selector-estilo input:checked').focus()`);
+    await page.press("ArrowRight");
+    assert.equal((await look(page)).estilo, "granate");
+  });
+
+  test("sin errores en la consola", () => assert.deepEqual(page.errors, []));
 });

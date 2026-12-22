@@ -60,10 +60,10 @@ describe("arrowShapes", () => {
     assert.match(shape!.d, /^M7\.50 6\.50 L7\.50 /);
   });
 
-  it("la del caballo dobla en L por el lado largo", () => {
+  it("la del caballo también va recta, como en el diseño", () => {
     const [shape] = arrowShapes([{ from: "f3", to: "e5", kind: "mejor" }], "w");
-    // f3 (5,5 en pantalla) → e5 (4,3): primero sube dos y luego va a la izquierda.
-    assert.match(shape!.d, /^M5\.50 5\.50 L5\.50 3\.50 L/);
+    // f3 (5,5 en pantalla) → e5 (4,3).
+    assert.match(shape!.d, /^M5\.50 5\.50 L4\.\d+ 3\.\d+$/);
   });
 
   it("gira con el tablero", () => {

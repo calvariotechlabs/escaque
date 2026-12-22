@@ -39,19 +39,13 @@ export function arrowShapes(arrows: readonly Arrow[], orientation: Color): Arrow
     const b = center(arrow.to, orientation);
     const dx = b[0] - a[0];
     const dy = b[1] - a[1];
-    const points: [number, number][] = [a];
-    if (Math.abs(dx) * Math.abs(dy) === 2) points.push(Math.abs(dx) > Math.abs(dy) ? [b[0], a[1]] : [a[0], b[1]]);
-    const last = points[points.length - 1]!;
-    const length = Math.hypot(b[0] - last[0], b[1] - last[1]);
-    const ux = (b[0] - last[0]) / length;
-    const uy = (b[1] - last[1]) / length;
-    const [h, w] = arrow.kind === "mejor" ? [0.42, 0.27] : [0.34, 0.21];
+    const length = Math.hypot(dx, dy);
+    const ux = dx / length;
+    const uy = dy / length;
+    const [h, w] = arrow.kind === "mejor" ? [0.4, 0.2] : [0.34, 0.17];
     const tip: [number, number] = [b[0] - ux * 0.1, b[1] - uy * 0.1];
     const base: [number, number] = [tip[0] - ux * h, tip[1] - uy * h];
-    const d = `M${n(a[0])} ${n(a[1])}${points
-      .slice(1)
-      .map(([x, y]) => ` L${n(x)} ${n(y)}`)
-      .join("")} L${n(base[0])} ${n(base[1])}`;
+    const d = `M${n(a[0])} ${n(a[1])} L${n(base[0])} ${n(base[1])}`;
     const left = `${n(base[0] - uy * w)},${n(base[1] + ux * w)}`;
     const right = `${n(base[0] + uy * w)},${n(base[1] - ux * w)}`;
     shapes.push({ kind: arrow.kind, d, head: `${n(tip[0])},${n(tip[1])} ${left} ${right}` });

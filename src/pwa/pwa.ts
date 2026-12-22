@@ -53,7 +53,9 @@ export function startPwa(container: HTMLElement, installContainer: HTMLElement, 
   }
 
   function focusBoard(): void {
-    document.querySelector<HTMLElement>("[data-square][tabindex='0']")?.focus();
+    // Hay un tablero por pantalla: solo vale el que se ve.
+    const cells = document.querySelectorAll<HTMLElement>("[data-square][tabindex='0']");
+    [...cells].find((cell) => cell.getClientRects().length > 0)?.focus();
   }
 
   function act(action: NoticeAction, kind: NoticeKind): void {

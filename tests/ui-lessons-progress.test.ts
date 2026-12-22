@@ -2,10 +2,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
-  BEGINNER_KEY,
   completeLesson,
-  dismissBeginner,
-  isBeginnerDismissed,
   showBeginnerNotice,
   completedCount,
   EMPTY_PROGRESS,
@@ -144,33 +141,11 @@ describe("progreso de lecciones", () => {
   });
 });
 
-describe("aviso «¿Nunca has jugado?»", () => {
-  it("sale solo sin ningún progreso y sin haberlo descartado", () => {
-    assert.equal(showBeginnerNotice(EMPTY_PROGRESS, false), true);
-    assert.equal(showBeginnerNotice(EMPTY_PROGRESS, true), false);
-    assert.equal(showBeginnerNotice(openLesson(EMPTY_PROGRESS, "a"), false), false);
-    assert.equal(showBeginnerNotice(completeLesson(EMPTY_PROGRESS, "a", 0), false), false);
-    assert.equal(showBeginnerNotice(parseProgress(JSON.stringify({ v: 1, done: { vieja: 0 }, current: null }), IDS), false), false);
-  });
-
-  it("«Ahora no» se recuerda en el dispositivo", () => {
-    const store = memoryStore();
-    assert.equal(isBeginnerDismissed(store), false);
-    dismissBeginner(store);
-    assert.equal(store.data.get(BEGINNER_KEY), "1");
-    assert.equal(isBeginnerDismissed(store), true);
-    assert.equal(isBeginnerDismissed(null), false);
-    dismissBeginner(null);
-    const broken: KeyValueStore = {
-      getItem: () => {
-        throw new Error("bloqueado");
-      },
-      setItem: () => {
-        throw new Error("cuota");
-      },
-      removeItem: () => {},
-    };
-    assert.equal(isBeginnerDismissed(broken), false);
-    dismissBeginner(broken);
+describe("enlace «¿Primera vez?» del inicio", () => {
+  it("sale solo sin ningún progreso de lecciones", () => {
+    assert.equal(showBeginnerNotice(EMPTY_PROGRESS), true);
+    assert.equal(showBeginnerNotice(openLesson(EMPTY_PROGRESS, "a")), false);
+    assert.equal(showBeginnerNotice(completeLesson(EMPTY_PROGRESS, "a", 0)), false);
+    assert.equal(showBeginnerNotice(parseProgress(JSON.stringify({ v: 1, done: { vieja: 0 }, current: null }), IDS)), false);
   });
 });

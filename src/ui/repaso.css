@@ -1,170 +1,125 @@
-/* Escaque · repaso de la partida. Copia de docs/design/lienzo/repaso.css (diseño aprobado, CAL-304) sin la lámina de estados, más la maquetación de la pantalla al final. Solo usa tokens del Design System. */
-.rep-cab{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:var(--space-3) var(--space-6);flex:1 1 100%;min-width:0}
-.rep-cab__txt{display:flex;flex-direction:column;gap:var(--space-1);min-width:0;flex:1 1 360px}
-.rep-cab__titulo{margin:0;font:600 24px/28px var(--font-display)}
-.rep-cab__texto{margin:0;color:var(--ink-muted);font:400 14px/20px var(--font-sans)}
-.rep-col{display:flex;flex-direction:column;gap:var(--space-4);min-width:0}
-.rep-sec{display:flex;flex-direction:column;gap:var(--space-3);background:var(--surface-raised);border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--space-4);min-width:0;color:var(--ink);font:400 14px/20px var(--font-sans)}
-.rep-sec__titulo{margin:0;font:600 20px/28px var(--font-display)}
-.rep-sec__nota{margin:0;color:var(--ink-muted);font:400 12px/16px var(--font-sans)}
+/* Repaso de la partida: curva, jugada elegida, jugadas, errores clave y resumen (láminas «Repaso»). Diseño: docs/design (issue #109). */
+.repaso{display:grid;grid-template-columns:minmax(0,1fr);align-content:start}
+.repaso__izq,.repaso__der{display:contents}
+.repaso__cab{order:0;display:grid;gap:4px;padding:max(12px,calc(var(--m)*.2)) max(12px,calc(var(--m)*.26))}
+.repaso__cab p{max-width:38em}
+.repaso__tablero{order:1}
+.repaso__paso{order:2}
+.repaso__capturas{order:3}
+.repaso__coach{order:4}
+.repaso__curva{order:5}
+.repaso__jugadas{order:6}
+.repaso__clave{order:7}
+.repaso__resumen{order:8}
+.repaso__acciones{order:9}
 
-/* Botones para moverse por la partida: dos filas, siempre de texto */
-.paso{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-2)}
-.paso .boton{padding:0 var(--space-1);display:inline-flex;align-items:center;justify-content:center;gap:var(--space-1)}
-.paso .boton svg{flex:none;width:16px;height:16px}
+/* Botones para moverse por la partida */
+.paso{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.paso .bloque{justify-content:center;gap:.35em;padding-inline:4px;font-size:max(1rem,calc(var(--m)*.2))}
+.paso .icono{width:max(18px,calc(var(--m)*.22));height:max(18px,calc(var(--m)*.22))}
 .paso__doble{grid-column:span 2}
 
-/* Curva de evaluación: lo claro es ventaja blanca; la línea discontinua, la igualdad. */
-.curva{margin:0;display:flex;flex-direction:column;gap:var(--space-2);min-width:0}
-.curva__lienzo{position:relative;border:1.5px solid var(--ink);border-radius:2px;background:var(--piece-black-mid);min-width:0}
-.curva__svg{display:block;width:100%;height:auto}
-.curva__area{fill:var(--piece-white-hi)}
-.curva__igualdad{fill:none;stroke-width:2;stroke-dasharray:6 6}
-.curva__igualdad--a{stroke:var(--piece-white-lo)}
-.curva__igualdad--b{stroke:var(--piece-black-mid);stroke-dashoffset:6}
-.curva__pendiente{fill:none;stroke:var(--piece-white-lo);stroke-width:2;stroke-dasharray:2 5;stroke-linecap:round}
-.curva__velo{position:absolute;top:0;bottom:0;right:0;background:repeating-linear-gradient(135deg,transparent 0 6px,color-mix(in srgb,var(--piece-white-lo) 35%,transparent) 6px 8px);border-left:2px dashed var(--piece-white-lo)}
-.curva__cursor{position:absolute;top:0;bottom:0;width:3px;margin-left:-1.5px;background:var(--accent);box-shadow:0 0 0 1.5px var(--surface-raised);pointer-events:none}
-.marca{position:absolute;width:20px;height:20px;margin:-10px 0 0 -10px;pointer-events:none;border-radius:50%}
+/* Curva: lo claro es ventaja blanca y la línea discontinua, la igualdad. Blanco y negro fijos, como las piezas. */
+.rep-curva{background:var(--panel-2);color:var(--tinta-2)}
+.curva__lienzo{position:relative;border:max(2px,calc(var(--m)*.03)) solid var(--tinta);background:#15151a}
+.curva__svg{display:block;width:100%;height:calc(var(--m)*2)}
+.curva__area{fill:#fff}
+.curva__igualdad{fill:none;stroke-width:2;stroke-dasharray:6 6;vector-effect:non-scaling-stroke}
+.curva__igualdad--a{stroke:#fff}
+.curva__igualdad--b{stroke:#15151a;stroke-dashoffset:6}
+.curva__pendiente{fill:none;stroke:#fff;stroke-width:2;stroke-dasharray:2 5;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.curva__velo{position:absolute;inset:0 0 0 auto;background:repeating-linear-gradient(135deg,transparent 0 6px,rgba(255,255,255,.35) 6px 8px);border-left:2px dashed #fff}
+.curva__cursor{position:absolute;top:0;bottom:0;width:4px;margin-left:-2px;background:#15151a;box-shadow:0 0 0 2px #fff;pointer-events:none}
+.marca{position:absolute;z-index:1;width:22px;height:22px;margin:-11px 0 0 -11px;pointer-events:none}
 .marca svg{display:block;width:100%;height:100%;overflow:visible}
-.marca--sel{box-shadow:0 0 0 3px var(--surface-raised),0 0 0 6px var(--accent)}
+.marca--sel{width:30px;height:30px;margin:-15px 0 0 -15px}
 .forma{stroke-width:2.2;stroke-linejoin:round}
-.forma--b{fill:var(--piece-white-hi);stroke:var(--piece-outline-white)}
-.forma--n{fill:var(--piece-black-mid);stroke:var(--piece-white-hi)}
-.forma--lista{fill:currentColor;stroke:currentColor}
+.forma--b{fill:#fff;stroke:#15151a}
+.forma--n{fill:#15151a;stroke:#fff}
+.forma--lista{fill:none;stroke:currentColor}
 .forma--dudosa{stroke-dasharray:3 2.4}
-.curva__ejex{position:relative;height:20px;color:var(--ink-muted);font:500 12px/16px var(--font-mono)}
-.curva__ejex span{position:absolute;top:2px;transform:translateX(-50%)}
-.curva__pie{margin:0;color:var(--ink-muted);font:400 12px/16px var(--font-sans)}
-.curva__leyenda{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:var(--space-1) var(--space-4);font:400 14px/20px var(--font-sans)}
-.curva__leyenda li{display:inline-flex;align-items:center;gap:var(--space-2)}
-.curva__leyenda svg{width:16px;height:16px;flex:none;color:var(--ink)}
+.curva__ejex{position:relative;height:1.7em;margin:0 12px;font-size:1rem;font-variant-numeric:tabular-nums}
+.curva__ejex span{position:absolute;top:.2em;transform:translateX(-50%)}
+.curva__pie{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 20px;padding:4px max(12px,calc(var(--m)*.26)) max(12px,calc(var(--m)*.18));font-size:max(1rem,calc(var(--m)*.19))}
+.curva__leyenda{display:flex;flex-wrap:wrap;gap:4px 16px}
+.curva__leyenda li{display:inline-flex;align-items:center;gap:6px}
+.curva__leyenda svg{width:18px;height:18px}
+.avance{display:grid;gap:8px;padding:8px max(12px,calc(var(--m)*.26))}
+.avance__texto{font-weight:700}
+.avance__barra{height:14px;border:2px solid currentColor}
+.avance__barra span{display:block;width:0;height:100%;background:currentColor}
+.rep-curva > .boton{margin:0 max(12px,calc(var(--m)*.26)) 8px;background:var(--fuerte);color:var(--sobre-fuerte)}
+.rep-fallo{display:grid;gap:12px;padding:max(16px,calc(var(--m)*.27));background:var(--turno);color:var(--sobre-turno)}
+.rep-fallo__acciones{display:flex;flex-wrap:wrap}
 
-/* Errores clave: cada fila es un botón que lleva a esa jugada */
-.clave__lista{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:var(--space-2)}
-.clave__item{display:grid;grid-template-columns:20px minmax(0,1fr);gap:var(--space-1) var(--space-3);align-items:start;width:100%;box-sizing:border-box;min-height:44px;padding:var(--space-2) var(--space-3);border:1.5px solid var(--control-border);border-radius:var(--radius-sm);background:var(--surface-raised);color:var(--ink);font:400 14px/20px var(--font-sans);text-align:left;cursor:pointer}
-.clave__item svg{width:20px;height:20px;margin-top:2px}
-.clave__item:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.clave__item[aria-current="true"]{border:3px solid var(--accent);padding:calc(var(--space-2) - 1.5px) calc(var(--space-3) - 1.5px)}
-.clave__san{font:500 15px/24px var(--font-mono)}
-.clave__tit{font-weight:600}
-.clave__eval{grid-column:2;color:var(--ink-muted)}
-.clave__cifras{font:500 15px/24px var(--font-mono);color:var(--ink)}
-.clave__mas{border:1px solid var(--line);border-radius:var(--radius-sm)}
-.clave__mas > summary{display:flex;align-items:center;min-height:44px;padding:0 var(--space-3);font:600 14px/20px var(--font-sans);cursor:pointer}
-.clave__mas > summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.clave__mas[open] > summary{border-bottom:1px solid var(--line)}
-.clave__mas .clave__lista{padding:var(--space-2)}
-.clave__vacio{margin:0;color:var(--ink-muted)}
+/* La jugada elegida */
+.coach__bando{font-weight:400}
+.repaso .jugada svg{display:inline-block;width:.95em;height:.95em;margin-right:.25em;vertical-align:-.08em}
 
-/* Resumen por bando */
-.resumen{width:100%;border-collapse:collapse;font:400 14px/20px var(--font-sans)}
-.resumen caption{text-align:left;padding:0 0 var(--space-2);font:600 20px/28px var(--font-display)}
-.resumen th,.resumen td{padding:var(--space-2) var(--space-2);border-top:1px solid var(--line);text-align:left}
-.resumen thead th{border-top:0;border-bottom:2px solid var(--ink);font-weight:600}
-.resumen tbody th{font-weight:400}
-.resumen td,.resumen thead th:not(:first-child){text-align:right}
-.resumen td{font-family:var(--font-mono);font-weight:500;font-size:15px}
-.resumen__cero{color:var(--ink-muted)}
+/* Errores clave: cada fila lleva a esa jugada */
+.clave{display:grid;gap:10px;padding:max(14px,calc(var(--m)*.2)) max(12px,calc(var(--m)*.26));background:var(--panel)}
+.clave__lista{display:grid;gap:4px}
+.clave__item{display:grid;grid-template-columns:24px minmax(0,1fr);gap:0 12px;align-items:start;width:100%;min-height:48px;padding:8px 10px;border:0;border-radius:0;background:var(--panel-2);color:var(--tinta-2);text-align:left;cursor:pointer}
+.clave__item svg{width:22px;height:22px;margin-top:1px}
+.clave__item .forma{fill:none;stroke:currentColor}
+.clave__item[aria-current="true"]{background:var(--fuerte);color:var(--sobre-fuerte)}
+.clave__item:focus-visible{outline:4px solid currentColor;outline-offset:-6px}
+.clave__eval{grid-column:2}
+.clave__mas > summary{display:flex;align-items:center;min-height:48px;font-weight:700;cursor:pointer}
+.clave__mas > summary::before{content:"+";width:1.2em;font-size:1.3em}
+.clave__mas[open] > summary::before{content:"\2212"}
 
-/* Marcas en la lista de jugadas */
-.jugadas__lista--repaso{max-height:320px;overflow:auto;padding-right:var(--space-1)}
-.jugada{display:flex;align-items:center;gap:var(--space-1)}
-.jugada svg{flex:none;width:12px;height:12px}
-.jugada[aria-current="true"] svg{color:var(--on-accent)}
-.jugada__sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* Resumen */
+.repaso__resumen{padding:max(12px,calc(var(--m)*.2)) max(12px,calc(var(--m)*.26));background:var(--panel)}
+.resumen{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.resumen caption{padding-bottom:4px;font-weight:700;font-size:max(1.1875rem,calc(var(--m)*.24));text-align:left}
+.resumen :is(th,td){padding:.3em 0;font-weight:400;text-align:right}
+.resumen thead th:not(:first-child),.resumen td{font-weight:700}
+.resumen :is(th,td):first-child{text-align:left}
+.resumen tbody tr{border-top:2px solid var(--tinta)}
+.repaso__acciones{display:grid}
 
-/* Progreso del análisis */
-.avance{display:flex;flex-direction:column;gap:var(--space-2)}
-.avance__barra{height:12px;box-sizing:border-box;border:1.5px solid var(--ink);border-radius:2px;background:var(--surface-raised);position:relative;overflow:hidden}
-.avance__barra > span{position:absolute;inset:0 auto 0 0;background:var(--accent)}
-.avance__texto{margin:0;font:600 14px/20px var(--font-sans)}
-.avance__nota{margin:0;color:var(--ink-muted)}
-
-/* Aviso de que no se pudo revisar: borde discontinuo e icono, como el fallo de las lecciones */
-.rep-fallo{display:flex;flex-direction:column;gap:var(--space-2);padding:var(--space-4);background:var(--surface-raised);border:2px dashed var(--ink);border-radius:var(--radius-md)}
-.rep-fallo__titulo{margin:0;display:flex;align-items:center;gap:var(--space-2);font:600 20px/28px var(--font-display)}
-.rep-fallo__titulo svg{width:24px;height:24px;flex:none}
-.rep-fallo p{margin:0}
-.rep-fallo__acciones{display:flex;flex-wrap:wrap;gap:var(--space-2);margin-top:var(--space-1)}
-
-@media (forced-colors: active){
-  .curva__lienzo,.clave__item,.rep-sec,.rep-fallo,.avance__barra{border-color:CanvasText}
-  .curva__area{fill:CanvasText}
-  .curva__lienzo{background:Canvas}
-  .avance__barra > span{background:Highlight}
-  .curva__cursor{background:Highlight}
-  .clave__item[aria-current="true"]{border-color:Highlight}
-  .forma--b,.forma--n{fill:Canvas;stroke:CanvasText}
+@media (min-width:700px) and (min-height:600px) and (max-aspect-ratio:1249/1000){
+  .repaso{grid-template-columns:repeat(12,minmax(0,1fr))}
+  .repaso > div > *{grid-column:1/-1;min-width:0}
+  .repaso__cab{min-height:calc(var(--m)*1.5);align-content:center}
+  .repaso__cab .titulo{font-size:calc(var(--m)*.76)}
+  .repaso .repaso__tablero{grid-column:1/9}
+  .repaso .repaso__jugadas{order:2;grid-column:9/13;height:calc(var(--m)*8)}
+  .repaso .repaso__resumen{grid-column:1/8;background:var(--panel-2);color:var(--tinta-2)}
+  .repaso .repaso__acciones{grid-column:8/13}
+  .repaso__acciones .bloque:last-child{background:var(--fuerte);color:var(--sobre-fuerte)}
 }
-@media (prefers-reduced-motion: reduce){
-  .clave__item{transition:none}
+@media (min-width:1000px) and (min-height:600px) and (min-aspect-ratio:5/4){
+  .repaso{grid-template-columns:calc(var(--m)*6) calc(var(--m)*9);column-gap:calc(var(--hueco)*var(--m));align-items:start}
+  .repaso__izq{display:grid;grid-template-columns:minmax(0,1fr)}
+  .repaso__der{display:grid;grid-template-columns:calc(var(--m)*5) calc(var(--m)*3) var(--m)}
+  .repaso__cab{min-height:var(--m);align-content:center}
+  .repaso__curva{order:1}
+  .repaso__coach{min-height:calc(var(--m)*3)}
+  .repaso__jugadas .jugadas__lista{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .repaso__jugadas{max-height:calc(var(--m)*3);min-height:calc(var(--m)*2)}
+  .repaso__der > .repaso__tablero,.repaso__der > .repaso__paso{grid-column:1/3}
+  .repaso__der > .repaso__capturas{grid-area:1/3;padding:0}
+  .repaso__resumen{grid-column:1}
+  .repaso__acciones{grid-column:2;grid-auto-rows:1fr}
 }
-
-/* --- Maquetación de la pantalla (lienzo «Repaso · escritorio / tablet / móvil») --------------------- */
-/* `hidden` debe ganar a los display del diseño. */
-.repaso[hidden],.repaso [hidden]{display:none}
-/* Botones de paso en el límite de la partida: se ven como desactivados pero conservan el foco. */
-.boton[aria-disabled="true"]{color:var(--ink-muted);border-style:dashed;cursor:not-allowed}
-
-/* Móvil: una columna. El tablero va después de la cabecera y el resumen después de los errores clave. */
-.repaso{max-width:1160px;margin:0 auto;box-sizing:border-box;padding:var(--space-4) max(var(--space-4),env(safe-area-inset-right,0px)) max(var(--space-8),env(safe-area-inset-bottom,0px)) max(var(--space-4),env(safe-area-inset-left,0px));display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-4);align-items:start}
-.repaso__panel,.repaso__der{display:contents}
-.repaso__cab{order:-1}
-.repaso__resumen{order:1}
-.repaso__jugadas,.repaso__acciones{order:2}
-.repaso__tablero{min-width:0;display:flex;flex-direction:column;gap:var(--space-4)}
-.repaso .tablero{width:100%}
-.repaso__parar{justify-self:start;align-self:flex-start}
-.repaso__nota-lista{margin:0 0 var(--space-2)}
-.repaso__acciones{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2)}
-.repaso__acciones .boton--principal{grid-column:1 / -1}
-
-/* Tablet vertical: una columna de hasta 700 px; errores clave y resumen lado a lado; tres botones en fila. */
-@media (min-width:600px) and (max-width:859px) and (min-height:501px){
-  .repaso{max-width:732px;padding-top:var(--space-6);gap:var(--space-6) var(--space-4);grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
-  .repaso > *,.repaso__panel > *,.repaso__der > *{grid-column:1 / -1}
-  .repaso__panel > .repaso__resumen{grid-column:2}
-  .repaso__der > .repaso__clave{grid-column:1}
-  .repaso__acciones{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .repaso__acciones .boton--principal{grid-column:auto}
+@media (min-width:700px) and (min-height:600px) and (max-aspect-ratio:1249/1000),(min-width:1000px) and (min-height:600px) and (min-aspect-ratio:5/4){
+  .repaso__jugadas{overflow:auto;scrollbar-width:thin;scrollbar-color:currentColor transparent}
 }
-
-/* Escritorio y tablet horizontal: cabecera arriba; tablero, pasos, curva y resumen a la izquierda; el resto a la derecha. */
-@media (min-width:860px){
-  .repaso{padding-top:var(--space-6);padding-bottom:calc(var(--space-8) + var(--space-4));grid-template-columns:minmax(0,640px) minmax(340px,440px);grid-template-rows:auto auto auto auto auto auto 1fr;grid-template-areas:"cab cab" "tablero der" "paso der" "capturas der" "curva der" "resumen der" ". der";gap:var(--space-4) var(--space-8);justify-content:center}
-  .repaso__cab{grid-area:cab;margin-bottom:var(--space-2)}
-  .repaso__tablero{grid-area:tablero}
-  .repaso__paso{grid-area:paso}
-  .repaso__capturas{grid-area:capturas}
-  .repaso__curva{grid-area:curva}
-  .repaso__resumen{grid-area:resumen}
-  .repaso__der{grid-area:der;display:flex;flex-direction:column;gap:var(--space-4);min-width:0}
+/* Baja: el tablero está fijo; los botones de paso, arriba del todo y siempre a mano. */
+@media (orientation:landscape) and (min-width:480px) and (max-height:599.98px),(min-width:480px) and (min-aspect-ratio:5/4) and (max-width:999.98px){
+  .repaso__tablero{position:absolute}
+  .repaso__paso{order:0;position:sticky;top:0;z-index:2}
 }
-
-/* Móvil apaisado (alto menor de 500 px): el patrón del coach. El tablero a la izquierda, limitado por el alto;
-   a la derecha, una región con scroll propio con los botones de paso fijos arriba. */
-@media (orientation:landscape) and (max-height:500px){
-  .repaso{max-width:none;margin:0;height:100dvh;padding:max(var(--space-4),env(safe-area-inset-top,0px)) max(var(--space-6),env(safe-area-inset-right,0px)) max(var(--space-4),env(safe-area-inset-bottom,0px)) max(var(--space-6),env(safe-area-inset-left,0px));grid-template-columns:var(--tablero-ancho) minmax(0,1fr);grid-template-rows:var(--cab-alto) minmax(0,1fr);grid-template-areas:"tablero titulo" "tablero panel";gap:var(--space-2) var(--space-6)}
-  .pagina__cabecera ~ .repaso::before{content:"";grid-area:titulo}
-  .repaso__tablero{grid-area:tablero}
-  .repaso__panel{grid-area:panel;display:flex;flex-direction:column;gap:var(--space-3);min-height:0;overflow:auto;padding:2px;scroll-padding-top:100px}
-  .repaso__panel > *{flex:none}
-  .repaso__panel > .capturas{padding:var(--space-2) var(--space-3);gap:var(--space-1)}
-  .repaso__panel > .capturas:has(.capturas__vacio){column-gap:var(--space-3)}
-  .repaso__panel:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
-  .repaso__der{display:contents}
-  .repaso__cab{order:-2}
-  .repaso__cab .rep-cab__titulo{font-size:20px;line-height:24px}
-  .repaso__paso{order:-1;position:sticky;top:0;z-index:2;padding-bottom:var(--space-2);background:var(--surface)}
-  .repaso__paso .boton{padding:4px 6px;font-size:13px;line-height:16px}
-  .repaso__coach{padding:var(--space-3);gap:var(--space-3)}
-  .curva__lienzo .marca{width:16px;height:16px;margin:-8px 0 0 -8px}
-}
-
-/* Móvil apaisado estrecho (CAL-407, mismo caso que --cab-alto en page.css): seis botones de paso no caben en filas de cuatro en unos 230 px;
-   van de dos en dos: Inicio y Anterior, Siguiente y Final, y debajo los dos de error clave. */
-@media (orientation:landscape) and (max-height:500px) and (max-width:calc(100vh + 376px)){
+/* Columna estrecha: de dos en dos, para que quepan los nombres. */
+@media (orientation:landscape) and (min-width:480px) and (max-height:599.98px) and (max-width:800px),(min-width:480px) and (min-aspect-ratio:5/4) and (max-width:800px),(max-width:359px){
   .paso{grid-template-columns:repeat(2,minmax(0,1fr))}
   .paso__doble{grid-column:auto}
+}
+@media (forced-colors:active){
+  .curva__lienzo{forced-color-adjust:none}
+  .clave__item,.clave,.repaso__resumen,.rep-curva,.rep-fallo{border:1px solid CanvasText}
+  .clave__item[aria-current="true"]{outline:3px solid Highlight}
+  .resumen tbody tr{border-color:CanvasText}
 }

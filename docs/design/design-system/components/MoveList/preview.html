@@ -1,11 +1,9 @@
-<!-- @dsCard group="Paneles" height=300 subtitle="Jugadas en notación algebraica con la actual resaltada" -->
+<!-- @dsCard group="Paneles" height=110 width=470 subtitle="Jugadas y la que se mira" -->
 <meta charset="utf-8">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;600&family=Space+Grotesk:wght@600&display=swap">
-<script src="../pieces.js"></script>
-<style>.fila{display:flex;flex-wrap:wrap;gap:16px;padding:16px;align-items:flex-start}.caja{width:72px;display:flex;flex-direction:column;align-items:center;gap:4px;font:400 12px/16px var(--font-sans);color:var(--ink-muted);text-align:center}.sq{width:72px;height:72px}.sq.c{background:var(--square-light)}.sq.o{background:var(--square-dark)}</style>
-<div style="padding:16px;max-width:360px"><section class="jugadas" aria-labelledby="t"><h2 class="jugadas__titulo" id="t">Jugadas</h2>
-<ol class="jugadas__lista" aria-label="Lista de jugadas">
-<li><span class="jugadas__n">1.</span><button class="jugada" type="button">e4</button><button class="jugada" type="button">e5</button></li>
-<li><span class="jugadas__n">2.</span><button class="jugada" type="button">Cf3</button><button class="jugada" type="button">Cc6</button></li>
-<li><span class="jugadas__n">3.</span><button class="jugada" type="button">Ac4</button><button class="jugada" type="button" aria-current="true">Ac5</button></li>
-</ol></section></div>
+<style>.ejemplo+.ejemplo{margin-top:24px}.ds-piezas{display:grid;grid-template-columns:repeat(6,1fr)}.ds-piezas .casilla{aspect-ratio:1}</style>
+<svg id="escaque-defs" width="0" height="0" focusable="false" aria-hidden="true" class="oculto"><defs><linearGradient id="escaque-grad-blancas" x1="0" y1="0" x2="1" y2="1"><stop class="gw-0" offset="0"/><stop class="gw-1" offset="1"/></linearGradient><linearGradient id="escaque-grad-negras" x1="0" y1="0" x2="1" y2="1"><stop class="gb-0" offset="0"/><stop class="gb-1" offset=".5"/><stop class="gb-2" offset="1"/></linearGradient></defs></svg>
+<main id="pantalla-partida" class="partida con-tablero" data-panel="coach"><section class="jugadas partida__jugadas" aria-labelledby="titulo-jugadas">
+    <h2 class="solo-lector" id="titulo-jugadas">Jugadas</h2>
+    
+    <ol id="lista-jugadas" class="jugadas__lista" aria-label="Lista de jugadas"><li><span class="jugadas__n">1</span><button type="button" class="jugada" data-ply="1" aria-label="1, blancas: e4"><span>e4</span></button><button type="button" class="jugada" data-ply="2" aria-label="1, negras: e5"><span>e5</span></button></li><li><span class="jugadas__n">2</span><button type="button" class="jugada" data-ply="3" aria-label="2, blancas: Cf3"><span>Cf3</span></button><button type="button" class="jugada" data-ply="4" aria-label="2, negras: f6"><span>f6</span></button></li><li><span class="jugadas__n">3</span><button type="button" class="jugada" data-ply="5" aria-label="3, blancas: Cxe5"><span>Cxe5</span></button><button type="button" class="jugada" data-ply="6" aria-label="3, negras: fxe5"><span>fxe5</span></button></li><li><span class="jugadas__n">4</span><button type="button" class="jugada" data-ply="7" aria-label="4, blancas: Dh5+" aria-current="true"><span>Dh5+</span></button></li></ol>
+  </section></main>

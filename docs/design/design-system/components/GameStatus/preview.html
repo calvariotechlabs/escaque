@@ -1,11 +1,7 @@
-<!-- @dsCard group="Paneles" height=260 subtitle="Turno, jaque y final de partida" -->
+<!-- @dsCard group="Paneles" height=280 width=470 subtitle="Turno, jaque y final" -->
 <meta charset="utf-8">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;600&family=Space+Grotesk:wght@600&display=swap">
-<script src="../pieces.js"></script>
-<style>.fila{display:flex;flex-wrap:wrap;gap:16px;padding:16px;align-items:flex-start}.caja{width:72px;display:flex;flex-direction:column;align-items:center;gap:4px;font:400 12px/16px var(--font-sans);color:var(--ink-muted);text-align:center}.sq{width:72px;height:72px}.sq.c{background:var(--square-light)}.sq.o{background:var(--square-dark)}</style>
-<div style="padding:16px;max-width:440px;display:flex;flex-direction:column;gap:12px">
-<p class="estado" role="status"><span class="estado__turno estado__turno--w" aria-hidden="true"></span><span><strong>Juegan las blancas.</strong></span></p>
-<p class="estado" role="status"><span class="estado__turno estado__turno--b" aria-hidden="true"></span><span><strong>Juegan las negras. Jaque.</strong></span></p>
-<p class="estado estado--fin" role="status"><span><strong>Jaque mate.</strong> Ganan las blancas.</span></p>
-<p class="estado estado--fin" role="status"><span><strong>Tablas</strong> por ahogado.</span></p>
-</div>
+<style>.ejemplo+.ejemplo{margin-top:24px}.ds-piezas{display:grid;grid-template-columns:repeat(6,1fr)}.ds-piezas .casilla{aspect-ratio:1}</style>
+<svg id="escaque-defs" width="0" height="0" focusable="false" aria-hidden="true" class="oculto"><defs><linearGradient id="escaque-grad-blancas" x1="0" y1="0" x2="1" y2="1"><stop class="gw-0" offset="0"/><stop class="gw-1" offset="1"/></linearGradient><linearGradient id="escaque-grad-negras" x1="0" y1="0" x2="1" y2="1"><stop class="gb-0" offset="0"/><stop class="gb-1" offset=".5"/><stop class="gb-2" offset="1"/></linearGradient></defs></svg>
+<div class="ejemplo"><main id="pantalla-partida" class="partida con-tablero" data-panel="coach"><div class="partida__estado"><p id="estado" class="estado estado--dos" role="status"><strong id="estado-texto" class="titular">Juegan las blancas.</strong> <span class="estado__detalle"><span id="estado-causa"><b></b><span class="estado__resto"></span></span><span id="estado-extra"></span></span></p></div></main></div>
+<div class="ejemplo"><main id="pantalla-partida" class="partida con-tablero" data-panel="coach"><div class="partida__estado"><p id="estado" class="estado" role="status"><strong id="estado-texto" class="titular">Jaque.</strong> <span class="estado__detalle"><span id="estado-causa">Juegan las negras: sal del jaque.<b></b><span class="estado__resto"></span></span><span id="estado-extra"></span></span></p></div></main></div>
+<div class="ejemplo"><main id="pantalla-partida" class="partida con-tablero" data-panel="coach"><div class="partida__estado"><p id="estado" class="estado" role="status"><strong id="estado-texto" class="titular">Jaque mate.</strong> <span class="estado__detalle"><span id="estado-causa">Ganan las negras.<b></b><span class="estado__resto"></span></span><span id="estado-extra"></span></span></p></div></main></div>
