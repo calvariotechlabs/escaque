@@ -75,7 +75,8 @@ export interface JugadaReferencia {
   readonly mate?: number;
   readonly profundidad: number;
   readonly cota?: "lowerbound" | "upperbound";
-  readonly pv: readonly string[];
+  /** Línea de Stockfish; la referencia de la muestra de partidas no la guarda. */
+  readonly pv?: readonly string[];
 }
 
 export interface PosicionReferencia {

@@ -4,6 +4,9 @@
 //
 //   npm run build && node tools/stockfish-ref.mjs <ruta del binario de Stockfish> [--nodos N] [--procesos P]
 //
+// Con --muestra valora en su lugar bench/muestra-partidas.json (acierto del coach, tools/acierto.ts)
+// y escribe bench/referencia-muestra.json, sin las líneas de Stockfish para que ocupe menos.
+//
 // Solo para desarrollo. Stockfish NO es una dependencia de Escaque: no está en package.json,
 // no se descarga sola, no entra en el sitio y la app nunca lo llama. Sirve únicamente para
 // contrastar a Alfil Beta y al coach (bench/README.md explica la metodología).
@@ -23,7 +26,7 @@ const HILOS = 1;
 const HASH_MB = 64;
 
 function args(argv) {
-  const out = { binario: null, nodos: 8_000_000, procesos: 4, solo: null };
+  const out = { binario: null, nodos: 8_000_000, procesos: 4, solo: null, muestra: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--nodos") out.nodos = Number(argv[++i]);
@@ -32,10 +35,12 @@ function args(argv) {
       out.solo = argv[++i];
       if (typeof out.solo !== "string" || !/^[a-z0-9][a-z0-9-]{0,63}$/.test(out.solo)) throw new Error("--solo necesita el id de una posición");
     }
+    else if (a === "--muestra") out.muestra = true;
     else if (out.binario === null) out.binario = a;
     else throw new Error(`Argumento desconocido: ${a}`);
   }
   if (out.binario === null || !existsSync(out.binario)) throw new Error("Falta la ruta del binario de Stockfish (o no existe)");
+  if (out.muestra && out.solo !== null) throw new Error("--solo no vale con --muestra");
   if (!Number.isInteger(out.nodos) || out.nodos < 10_000) throw new Error("--nodos debe ser un entero ≥ 10 000");
   if (!Number.isInteger(out.procesos) || out.procesos < 1 || out.procesos > 64) throw new Error("--procesos debe estar entre 1 y 64");
   return out;
@@ -105,7 +110,8 @@ class Motor {
 }
 
 const opciones = args(process.argv.slice(2));
-const posiciones = JSON.parse(readFileSync(new URL("bench/posiciones.json", ROOT), "utf8"));
+const datos = JSON.parse(readFileSync(new URL(opciones.muestra ? "bench/muestra-partidas.json" : "bench/posiciones.json", ROOT), "utf8"));
+const posiciones = opciones.muestra ? datos.posiciones : datos;
 const lista = opciones.solo ? posiciones.filter((p) => p.id === opciones.solo) : posiciones;
 if (lista.length === 0) throw new Error(`No hay ninguna posición ${opciones.solo}`);
 
@@ -122,7 +128,7 @@ async function trabajador() {
     const legales = pos.legalMoves().map(moveToUci).sort();
     const { mejor, lineas } = await motor.analizar(p.fen, legales.length, opciones.nodos);
     const jugadas = lineas
-      .map((l) => ({ uci: l.pv[0], ...(l.tipo === "cp" ? { cp: l.valor } : { mate: l.valor }), profundidad: l.profundidad, ...(l.cota ? { cota: l.cota } : {}), pv: l.pv.slice(0, 8) }))
+      .map((l) => ({ uci: l.pv[0], ...(l.tipo === "cp" ? { cp: l.valor } : { mate: l.valor }), profundidad: l.profundidad, ...(l.cota ? { cota: l.cota } : {}), ...(opciones.muestra ? {} : { pv: l.pv.slice(0, 8) }) }))
       .sort((a, b) => valorOrden(b) - valorOrden(a) || (a.uci < b.uci ? -1 : 1));
     const faltan = legales.filter((u) => !jugadas.some((j) => j.uci === u));
     if (new Set(jugadas.map((j) => j.uci)).size !== jugadas.length) throw new Error(`${p.id}: jugada repetida en MultiPV`);
@@ -156,6 +162,10 @@ const salida = {
   },
   posiciones: Object.fromEntries(posiciones.filter((p) => resultados.has(p.id)).map((p) => [p.id, resultados.get(p.id)])),
 };
-const destino = opciones.solo ? new URL(`bench/referencia-${opciones.solo}.json`, ROOT) : new URL("bench/referencia-stockfish.json", ROOT);
-writeFileSync(destino, JSON.stringify(salida, null, 1) + "\n");
+const destino = opciones.muestra ? new URL("bench/referencia-muestra.json", ROOT) : opciones.solo ? new URL(`bench/referencia-${opciones.solo}.json`, ROOT) : new URL("bench/referencia-stockfish.json", ROOT);
+// La muestra, con una posición por línea: son muchas y nadie las lee a mano.
+const texto = opciones.muestra
+  ? `{\n"metodologia": ${JSON.stringify(salida.metodologia)},\n"posiciones": {\n${Object.entries(salida.posiciones).map(([id, p]) => `${JSON.stringify(id)}: ${JSON.stringify(p)}`).join(",\n")}\n}\n}`
+  : JSON.stringify(salida, null, 1);
+writeFileSync(destino, texto + "\n");
 process.stderr.write(`Escrito ${destino.pathname}\n`);

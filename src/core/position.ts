@@ -388,6 +388,23 @@ export class Position implements PerftTarget<Move> {
   }
 
   /**
+   * ¿Vale tablas por repetición una posición a `plies` medias jugadas de la
+   * raíz de una búsqueda? Sí, si ya salió dentro de la búsqueda (quien la repite
+   * una vez puede repetirla siempre) o si sale por tercera vez contando la partida.
+   * Volver una sola vez a una posición de la partida todavía no es tablas.
+   */
+  isSearchRepetition(plies: number): boolean {
+    const limit = Math.min(this.halfmove, this.history.length);
+    let count = 0;
+    for (let back = 2; back <= limit; back += 2) {
+      const undo = this.history[this.history.length - back]!;
+      if (undo.hashHi !== this.zHi || undo.hashLo !== this.zLo) continue;
+      if (back <= plies || ++count === 2) return true;
+    }
+    return false;
+  }
+
+  /**
    * Pieza en una casilla 0x88 (a1 = 0, h8 = 119), o `null` si está vacía o
    * fuera del tablero. Devuelve siempre los mismos objetos congelados: no crea
    * nada nuevo en cada llamada, para que la evaluación del motor sea barata.
