@@ -2,7 +2,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { Position, START_FEN, createRandom } from "../src/core/index.js";
-import { LEVELS, chooseMove, isLevel } from "../src/engine/index.js";
+import { LEVELS, chooseMove, isLevel, scoreMoves } from "../src/engine/index.js";
 import { after } from "./helpers.js";
 
 const MIDDLEGAMES = [
@@ -65,6 +65,19 @@ describe("niveles", () => {
         assert.equal(p.status().kind, "checkmate", `${fen} con semilla ${seed}: ${result.best}`);
       }
     }
+  });
+
+  it("Fácil no ahoga al rival con todo ganado (R-5, issue #108)", () => {
+    const fen = "7k/5Q2/8/6K1/8/8/8/8 w - - 0 1";
+    for (let seed = 1; seed <= 100; seed++) {
+      const { best } = chooseMove(after(fen), "facil", { random: createRandom(seed) });
+      assert.notEqual(after(fen, best!).status().kind, "stalemate", `semilla ${seed}: ${best}`);
+    }
+  });
+
+  it("scoreMoves valora como tablas la jugada que ahoga, también a profundidad 1", () => {
+    const scored = scoreMoves(after("7k/5Q2/8/6K1/8/8/8/8 w - - 0 1"), 1);
+    assert.equal(scored.find((m) => m.uci === "g5g6")?.score, 0);
   });
 
   it("Fácil no regala una dama", () => {

@@ -107,6 +107,22 @@ describe("clave Zobrist", () => {
   });
 });
 
+describe("isSearchRepetition()", () => {
+  const SHUFFLE = ["g1f3", "g8f6", "f3g1", "f6g8"];
+
+  it("una posición repetida dentro de las últimas jugadas cuenta con una vez", () => {
+    const p = after(START_FEN, ...SHUFFLE);
+    assert.equal(p.isSearchRepetition(4), true);
+  });
+
+  it("la que solo salió antes, en la partida, necesita haber salido dos veces", () => {
+    const p = after(START_FEN, ...SHUFFLE);
+    assert.equal(p.isSearchRepetition(3), false);
+    assert.equal(p.isSearchRepetition(0), false);
+    assert.equal(after(START_FEN, ...SHUFFLE, ...SHUFFLE).isSearchRepetition(0), true);
+  });
+});
+
 describe("repetitions()", () => {
   it("cuenta cuántas veces apareció antes la posición actual", () => {
     const p = Position.fromFen(START_FEN);
