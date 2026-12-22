@@ -110,6 +110,17 @@ describe("search()", () => {
     assert.equal(result.score, 0);
   });
 
+  it("con exactRepetitions, volver una vez a una posición de la partida no es tablas: falta la tercera (R-3)", () => {
+    // Las blancas pierden con dama de menos. La posición inicial ya ha salido dos veces y
+    // las demás, una: ninguna jugada de las blancas hace tablas.
+    const fen = "6k1/5ppp/8/3q4/8/8/5PPP/6K1 w - - 0 1";
+    const shuffle = ["g1f1", "g8f8", "f1g1", "f8g8"];
+    const fresh = search(after(fen), { maxDepth: 4 });
+    const withHistory = search(after(fen, ...shuffle), { maxDepth: 4 }, { exactRepetitions: true });
+    assert.ok(fresh.score < -500, `${fresh.score}`);
+    assert.ok(withHistory.score < -500, `${withHistory.score}`);
+  });
+
   it("en la quietud, quien está en jaque no puede quedarse quieto: ve el mate", () => {
     // Tras cualquier jugada que no defienda g2, Dxg2# es una captura con mate.
     // Con profundidad 1, esa captura solo se ve en la quietud.

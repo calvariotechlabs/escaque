@@ -12,7 +12,8 @@
 //   por MVV-LVA (víctima más valiosa, atacante menos valioso), luego coronaciones.
 // - Mates puntuados por distancia: mate en n medias jugadas = MATE_SCORE − n.
 // - Tablas dentro de la búsqueda (repetición, 50 jugadas, material
-//   insuficiente) valen 0. Una posición que ya apareció cuenta como repetida.
+//   insuficiente) valen 0. Una posición que ya apareció cuenta como repetida
+//   (el coach pide la cuenta exacta de las reglas: `exactRepetitions`).
 import { moveToUci } from "../core/index.js";
 import type { Move, Position, PromotionPiece } from "../core/index.js";
 import { evaluate, PIECE_VALUES } from "./evaluate.js";
@@ -48,6 +49,13 @@ export interface SearchOptions {
    * siempre se termina. Por defecto, sin límite.
    */
   readonly maxNodes?: number;
+  /**
+   * Repeticiones como en las reglas: volver una vez a una posición de la partida no es
+   * tablas. Lo usa el coach, que tiene que dar la valoración real (R-3, issue #108). Por
+   * defecto no: para elegir jugada, contar la primera vuelta como tablas es más rápido y
+   * evita dar rodeos.
+   */
+  readonly exactRepetitions?: boolean;
 }
 
 export interface SearchResult {
@@ -106,7 +114,7 @@ export function search(position: Position, limits: SearchLimits, options: Search
 }
 
 function makeSearcher(position: Position, options: SearchOptions): Searcher {
-  return new Searcher(position, options.table ?? new TranspositionTable(), options.now ?? (() => performance.now()));
+  return new Searcher(position, options.table ?? new TranspositionTable(), options.now ?? (() => performance.now()), options.exactRepetitions ?? false);
 }
 
 /** Puntuación de una jugada de la raíz (ver `scoreMoves`). */
@@ -158,6 +166,7 @@ class Searcher {
     private readonly position: Position,
     private readonly table: TranspositionTable,
     private readonly now: () => number,
+    private readonly exactRepetitions: boolean,
   ) {}
 
   run(maxDepth: number, timeMs: number, maxNodes = Infinity): SearchResult {
@@ -220,7 +229,9 @@ class Searcher {
     const scored: ScoredMove[] = [];
     for (const move of position.legalMoves()) {
       position.makeMove(move);
-      const score = -this.negamax(depth - 1, 1, -INFINITY, INFINITY, true);
+      // La quietud no ve el ahogado: a profundidad 1 daba por ganada la jugada que ahoga (R-5).
+      const stalemate = !position.isCheck() && position.legalMoves().length === 0;
+      const score = stalemate ? 0 : -this.negamax(depth - 1, 1, -INFINITY, INFINITY, true);
       position.unmakeMove();
       scored.push({ uci: moveToUci(move), score: score === 0 ? 0 : score });
     }
@@ -239,7 +250,8 @@ class Searcher {
     if (this.tick()) return 0;
 
     if (ply > 0) {
-      if (position.repetitions() > 0 || position.isInsufficientMaterial()) return 0;
+      const repeated = this.exactRepetitions ? position.isSearchRepetition(ply) : position.repetitions() > 0;
+      if (repeated || position.isInsufficientMaterial()) return 0;
       // 50 jugadas: tablas, salvo que la jugada que llega a 100 dé mate (manda el mate).
       if (position.halfmoveClock >= 100) {
         return position.isCheck() && position.legalMoves().length === 0 ? -MATE_SCORE + ply : 0;

@@ -1,7 +1,7 @@
 {
   "generado": {
     "fecha": "2026-12-22",
-    "commit": "5f1c1090feb1"
+    "commit": "f519fd5a1f2d"
   },
   "dependencias": {
     "enEjecucion": 0,
@@ -10,8 +10,8 @@
     ]
   },
   "pruebas": {
-    "total": 1305,
-    "suites": 228,
+    "total": 1336,
+    "suites": 235,
     "fallan": 0
   },
   "lecciones": {
@@ -25,24 +25,24 @@
   },
   "sitio": {
     "ficheros": 89,
-    "bytes": 768649,
-    "gzipJsCssHtmlBytes": 183404
+    "bytes": 783435,
+    "gzipJsCssHtmlBytes": 187191
   },
   "banco": {
-    "etiqueta": "despues-75",
-    "fecha": "2026-11-25",
-    "commit": "b548b087e194",
+    "etiqueta": "despues-108",
+    "fecha": "2026-12-22",
+    "commit": "c49fa40066aa",
     "posiciones": 82,
     "referencia": "Stockfish 17.1, 8000000 nodos por posición",
     "dificil": {
       "coincide": 50,
-      "equivalente": 70,
+      "equivalente": 69,
       "erroresMas2Peones": 2,
       "erroresMas2PeonesTacticas": 2,
       "matesMantenidos": 18,
       "matesDisponibles": 18,
-      "msMedia": 748,
-      "msMax": 905
+      "msMedia": 749,
+      "msMax": 906
     },
     "coach": {
       "analisis": 152,
@@ -53,9 +53,9 @@
       "equivalentes": 123,
       "erroresNoVistos": 3,
       "informesConViolaciones": 0,
-      "msMedia": 108,
-      "msP95": 505,
-      "msMax": 910
+      "msMedia": 91,
+      "msP95": 411,
+      "msMax": 785
     }
   },
   "registrado": {
