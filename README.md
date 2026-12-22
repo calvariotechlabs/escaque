@@ -34,7 +34,7 @@ Las cifras de la primera tabla **las genera `npm run metrics`** a partir del pro
 
 <!-- metricas:inicio (generado por `npm run metrics`; no editar a mano) -->
 
-Generado el 2026-12-22 sobre el commit `d59008f0c4f2` con `npm run metrics` (datos en [`docs/metricas.json`](docs/metricas.json)).
+Generado el 2026-12-22 sobre el commit `5f1c1090feb1` con `npm run metrics` (datos en [`docs/metricas.json`](docs/metricas.json)).
 
 | Qué | Cifra | Cómo se comprueba |
 | --- | --- | --- |
@@ -46,7 +46,7 @@ Generado el 2026-12-22 sobre el commit `d59008f0c4f2` con `npm run metrics` (dat
 | Sitio publicado | 89 ficheros, 751 KB en disco; JS + CSS + HTML suman 179 KB comprimidos con gzip (cada fichero por separado) | `npm run metrics:check` (margen del 5 %) |
 | Banco de 82 posiciones (`despues-75`) | Alfil Beta Difícil: mejor jugada de la referencia en 50 de 82 y equivalente (a menos de 30 cp) en 70; 2 errores de más de 2 peones en tácticas; mantiene 18 de 18 mates. Coach: veredicto igual al de la referencia en 97 de 152 informes (64 %), detecta 20 de 23 errores graves, 3 falsos positivos en 123 jugadas equivalentes y 0 informes con contradicciones | `bench/resultados/despues-75.json` (2026-11-25, commit `b548b087e194`); metodología en `bench/README.md` |
 | Tiempo del banco, por análisis o jugada (depende del equipo) | Difícil (una jugada): 748 ms de media y 905 ms la más lenta. Coach (un análisis completo de una jugada): 108 ms de media, 505 ms el percentil 95 y 910 ms el más lento | Registrado en el mismo fichero; no lo vuelve a medir la CI |
-| Pruebas de extremo a extremo | **102** en 16 ficheros, con Chrome real (teclado, ARIA, SAN, arrastre, PGN, instalación) | CI (trabajo `accesibilidad`) en cada PR; el recuento se registra con `npm run metrics -- --e2e` (2026-11-25) |
+| Pruebas de extremo a extremo | **111** en 17 ficheros, con Chrome real (teclado, ARIA, SAN, arrastre, PGN, instalación) | CI (trabajo `accesibilidad`) en cada PR; el recuento se registra con `npm run metrics -- --e2e` (2026-12-22) |
 | Velocidad de perft (depende del equipo) | 13,0 millones de nodos por segundo (inicial, profundidad 5: 4.865.609 nodos; Node v22.23.5, 4 núcleos) | Registrado con `npm run metrics -- --rendimiento` (2026-11-24); no lo comprueba la CI |
 
 <!-- metricas:fin -->
