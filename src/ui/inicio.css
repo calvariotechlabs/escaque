@@ -47,11 +47,11 @@
   .inicio__novato[hidden] + .inicio__dos{grid-column:1/7}
   .inicio #aviso-instalar:not(:empty){grid-row:6;grid-column:1/-1}
 }
-@media (orientation:landscape) and (max-height:599.98px),(min-aspect-ratio:5/4) and (max-width:999.98px){
+@media (orientation:landscape) and (min-width:480px) and (max-height:599.98px),(min-width:480px) and (min-aspect-ratio:5/4) and (max-width:999.98px){
   .inicio__tablero{position:absolute}
   .opcion{min-height:max(48px,calc(var(--m)*1.2))}
 }
-@media (orientation:landscape) and (max-height:599.98px) and (max-width:780px),(min-aspect-ratio:5/4) and (max-width:780px){
+@media (orientation:landscape) and (min-width:480px) and (max-height:599.98px) and (max-width:780px),(min-width:480px) and (min-aspect-ratio:5/4) and (max-width:780px){
   .opcion{padding:6px}
   .grupo .icono-pieza{display:none}
   .grupo--color .opcion__tarjeta{gap:5px}

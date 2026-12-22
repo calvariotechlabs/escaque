@@ -200,7 +200,7 @@
 }
 .partida:has(.resultado:not([hidden])) .partida__coach{display:none}
 /* Baja: el tablero está fijo; las capturas van al final del panel. */
-@media (orientation:landscape) and (max-height:599.98px),(min-aspect-ratio:5/4) and (max-width:999.98px){
+@media (orientation:landscape) and (min-width:480px) and (max-height:599.98px),(min-width:480px) and (min-aspect-ratio:5/4) and (max-width:999.98px){
   .partida > .partida__tablero{position:absolute}
   .estado{min-height:max(68px,calc(var(--m)*1.1))}
   .resultado__texto{min-height:0}
@@ -216,7 +216,7 @@
   .linea svg{color:CanvasText}
 }
 /* Pantallas muy estrechas: sitio reservado para tres líneas de detalle, y de la pieza elegida solo se dice cuál es (los puntos del tablero ya enseñan adónde va). */
-@media (max-width:379.98px),(orientation:landscape) and (max-height:599.98px) and (max-width:699.98px){
+@media (max-width:379.98px),(orientation:landscape) and (min-width:480px) and (max-height:599.98px) and (max-width:699.98px){
   .estado{min-height:82px}
   .estado__destinos{display:none}
 }

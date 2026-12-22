@@ -10,7 +10,7 @@
 @media (min-width:700px) and (min-height:600px) and (max-aspect-ratio:1249/1000){:root{--m:calc(100cqw/12);--cols:12}}
 @media (min-width:1000px) and (min-height:600px) and (min-aspect-ratio:5/4){:root{--m:min(calc(100cqw/16),10vh);--cols:16;--hueco:1}}
 @media (min-width:1000px) and (min-height:600px) and (min-aspect-ratio:5/4) and (max-aspect-ratio:3/2){:root{--m:min(calc(100cqw/15),10vh);--cols:15;--hueco:0;--desfase:calc(var(--m)*1.5)}}
-@media (orientation:landscape) and (max-height:599.98px),(min-aspect-ratio:5/4) and (max-width:999.98px){:root{--m:calc(min(100dvh,50vw)/8)}}
+@media (orientation:landscape) and (min-width:480px) and (max-height:599.98px),(min-width:480px) and (min-aspect-ratio:5/4) and (max-width:999.98px){:root{--m:calc(min(100dvh,50vw)/8)}}
 
 *{box-sizing:border-box}
 html{background:var(--fondo-1);-webkit-text-size-adjust:100%;text-size-adjust:100%;overflow-x:clip}
@@ -154,7 +154,7 @@ button,input,textarea{font:inherit;color:inherit}
 }
 
 /* Baja: tablero fijo a la izquierda. */
-@media (orientation:landscape) and (max-height:599.98px),(min-aspect-ratio:5/4) and (max-width:999.98px){
+@media (orientation:landscape) and (min-width:480px) and (max-height:599.98px),(min-width:480px) and (min-aspect-ratio:5/4) and (max-width:999.98px){
   body{--izq:env(safe-area-inset-left,0px);container-type:normal;padding:0 env(safe-area-inset-right,0px) 0 var(--izq)}
   body:has(.con-tablero:not([hidden])){padding-left:calc(var(--m)*8 + var(--izq))}
   .cabecera,main,.pie{width:100%}
@@ -166,7 +166,7 @@ button,input,textarea{font:inherit;color:inherit}
   .acerca__datos li{min-height:0}
 }
 /* Columna derecha estrecha: el nombre de la marca deja sitio a la navegación, el logo sigue. */
-@media (orientation:landscape) and (max-height:599.98px) and (max-width:700px),(min-aspect-ratio:5/4) and (max-width:700px){
+@media (orientation:landscape) and (min-width:480px) and (max-height:599.98px) and (max-width:700px),(min-width:480px) and (min-aspect-ratio:5/4) and (max-width:700px){
   body:has(.con-tablero:not([hidden])) .cabecera__marca > span:last-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 }
 @media (forced-colors:active){
