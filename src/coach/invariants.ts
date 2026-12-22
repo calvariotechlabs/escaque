@@ -58,6 +58,9 @@ export function checkInvariants(report: CoachReport, game: CoachGame): string[] 
     if (report.category !== "mate") out.push(`mate en contra con categoría «${report.category}»`);
     if (!/mate/i.test(report.summary)) out.push("mate en contra y la frase del veredicto no lo dice");
     if (/\bgana\b|pone a salvo|diferencia .*pequeña|casi tan buena/i.test(shown)) out.push("elogia o resta importancia con mate en contra");
+    // Si el mate ya estaba antes de la jugada, alargarlo lo más posible sí puede ser «buena» o «mejor».
+    const lostAlready = report.before.mate !== null && report.before.mate.winner === opponent;
+    if (!lostAlready && (report.verdict === "mejor" || report.verdict === "buena")) out.push(`permite mate con veredicto «${report.verdict}»`);
   }
 
   // 4. Ninguna pieza ganada que la línea no capture de verdad.

@@ -174,6 +174,11 @@ describe("checkInvariants detecta las contradicciones de antes", () => {
     assert.ok(violations.some((v) => v.includes("no lo dice")));
   });
 
+  it("«Buena jugada» para una jugada que permite mate", () => {
+    const bad = { ...good, verdict: "buena" as const, title: "Buena jugada" };
+    assert.ok(checkInvariants(bad, game).some((v) => v.includes("permite mate")));
+  });
+
   it("una pieza ganada que ninguna línea captura", () => {
     const bad = { ...good, why: "Cc3 gana una torre." };
     assert.ok(checkInvariants(bad, game).some((v) => v.includes("gana una torre")));
@@ -186,6 +191,17 @@ describe("checkInvariants detecta las contradicciones de antes", () => {
 });
 
 describe("hallazgos de la revisión de código", () => {
+  it("permitir mate en 1 nunca es «Buena jugada», aunque ya se fuera perdiendo por mucho (issue #105)", () => {
+    // Las blancas ya pierden por unos 8 peones: la curva de puntos esperados es casi
+    // plana ahí y la caída hasta el mate no llegaba al umbral de «Imprecisión».
+    const game = { fen: "r1b1kb1r/pppp1ppp/2n5/4pq2/2P1n3/1P2P3/P2K2PP/RNBQ1BNR w kq - 1 10" };
+    const report = analyzeMove(game, "d2e1", DEPTH4);
+    assert.match(report.summary, /^Re1 permite mate en 1\./);
+    assert.equal(report.verdict, "imprecision");
+    assert.notEqual(report.alternative, null);
+    assert.deepEqual(checkInvariants(report, game), [], texts(report));
+  });
+
   it("un mate en contra de varias jugadas se escribe hasta el mate", () => {
     // 33.Tf1 permite mate en 3: antes la línea se cortaba a las cuatro medias jugadas.
     const report = analyzeMove({ fen: START_FEN, moves: CLAUDE_GAME.slice(0, 64) }, CLAUDE_GAME[64]!, { limits: { maxDepth: 3 } });
